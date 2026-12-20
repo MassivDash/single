@@ -24,7 +24,7 @@ Get only what you can't infer: what the deliverable is, who reads it, the data/c
 
 Check the prerequisites: Node ≥ 22.18 (`node -v`; Node 24 recommended; with nvm run `nvm install 24`) and `git`. If Node is missing, ask the user to install it; don't install it yourself without asking.
 
-**Pick a template.** Default to `vanilla` (TypeScript, no framework). It's the smallest and right for reports, documents and dashboards. Use `react`, `svelte` or `vue` only when the user asks for one, or when the deliverable is a genuinely app-like tool with lots of interactive state. Every template bundles everything into the one file (no CDN). The approximate gzipped size of an empty page is vanilla ~7 kB, svelte ~10 kB, vue ~40 kB, react ~60 kB.
+**Pick a template.** Default to `vanilla` (TypeScript, no framework). It's the smallest and right for reports, documents and dashboards. Use `react`, `svelte` or `vue` only when the user asks for one, or when the deliverable is a genuinely app-like tool with lots of interactive state. Every template bundles everything into the one file (no CDN). Measured gzipped size of the demo page: vanilla 7 kB, svelte 24 kB, vue 32 kB, react 73 kB.
 
 ```bash
 npm create single@latest <name> -- --template <vanilla|react|svelte|vue>
