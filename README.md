@@ -27,12 +27,14 @@ Single is the answer to that.
 
 Every template follows the same rules, hooks and build, and bundles everything into one file (no CDN, zero network requests):
 
-| Template  | Branch                                                       | Use it for                                   | Empty page, gzipped |
-| --------- | ------------------------------------------------------------ | -------------------------------------------- | ------------------- |
-| `vanilla` | [`main`](https://github.com/MassivDash/single)               | Reports, documents, dashboards (default)     | ~7 kB               |
-| `svelte`  | [`svelte`](https://github.com/MassivDash/single/tree/svelte) | Interactive tools, smallest framework output | ~10 kB              |
-| `vue`     | [`vue`](https://github.com/MassivDash/single/tree/vue)       | Interactive tools, teams that know Vue       | ~40 kB              |
-| `react`   | [`react`](https://github.com/MassivDash/single/tree/react)   | Interactive tools, teams that know React     | ~60 kB              |
+| Template  | Branch                                                       | Use it for                                   | Demo page, gzipped (code) |
+| --------- | ------------------------------------------------------------ | -------------------------------------------- | ------------------------- |
+| `vanilla` | [`main`](https://github.com/MassivDash/single)               | Reports, documents, dashboards (default)     | 7 kB                      |
+| `svelte`  | [`svelte`](https://github.com/MassivDash/single/tree/svelte) | Interactive tools, smallest framework output | 24 kB                     |
+| `vue`     | [`vue`](https://github.com/MassivDash/single/tree/vue)       | Interactive tools, teams that know Vue       | 32 kB                     |
+| `react`   | [`react`](https://github.com/MassivDash/single/tree/react)   | Interactive tools, teams that know React     | 73 kB                     |
+
+Measured on the built demo page; each framework branch has a code budget to match.
 
 ```bash
 npm create single@latest my-report                       # vanilla
