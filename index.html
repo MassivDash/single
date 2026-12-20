@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Single-file HTML app" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Single HTML App</title>
+    <!-- No network request for a favicon: an empty data URI. Replace with an inline SVG if you want one. -->
+    <link rel="icon" href="data:," />
+  </head>
+  <body class="min-h-dvh bg-slate-50 text-slate-900 antialiased dark:bg-slate-950 dark:text-slate-100">
+    <!--
+      Static shell: everything here paints from the critical CSS in <head>, before any JS runs.
+      Put your above-the-fold layout here; let JS hydrate or fill #app.
+    -->
+    <main class="mx-auto flex max-w-xl flex-col gap-6 p-6">
+      <header>
+        <h1 class="text-3xl font-bold tracking-tight">Single HTML App</h1>
+        <p class="mt-1 text-slate-600 dark:text-slate-400">One file. No requests. Typed and tested.</p>
+      </header>
+      <section id="app" aria-live="polite" class="min-h-24"></section>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

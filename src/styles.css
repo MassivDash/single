@@ -1,0 +1,9 @@
+/* Scan only the app: index.html + src/. (Default would also scan scripts/, tests, README.) */
+@import "tailwindcss" source(none);
+@source "../index.html";
+@source "./";
+
+/* Design tokens: extend Tailwind here. */
+@theme {
+  --font-sans: ui-sans-serif, system-ui, sans-serif;
+}

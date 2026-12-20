@@ -1,0 +1,120 @@
+# Agent rules
+
+These rules are for any agent (or human) working in this repo. Follow them for every change, however small. Where a rule is enforced by tooling, the hook will stop you. Where it is not, the rule still applies.
+
+## What this project is
+
+A starter that ships an app as **one self-contained HTML file** (`dist/index.html`): no external CSS, JS, fonts or images. Stack: TypeScript 7 (strict), Tailwind v4, Vite 8, Vitest + happy-dom, Biome, jscpd. Read `README.md` for how the build works.
+
+| Command              | Use                                                                        |
+| -------------------- | -------------------------------------------------------------------------- |
+| `npm run test:watch` | TDD loop                                                                   |
+| `npm run check`      | typecheck + lint + duplication + tests with coverage (**pre-commit hook**) |
+| `npm run verify`     | `check` + build + dist gate (**pre-push hook**)                            |
+| `npm run format`     | auto-fix formatting and import order                                       |
+
+Node 24 is required (`.nvmrc`). Run `nvm use` first.
+
+## Workflow (every change, in this order)
+
+1. **Understand.** Read the code you will touch and its tests. State in one sentence what will be true when you are done.
+2. **Red.** Write a failing test for the next small behaviour. Run it and see it fail for the right reason.
+3. **Green.** Write the least code that makes it pass.
+4. **Refactor.** Remove duplication, improve names, keep the tests green.
+5. Repeat 2–4 until the behaviour is complete.
+6. **`npm run check`** passes.
+7. **Pre-commit review** (rule 6 below): review your own diff as a hard-to-please senior engineering manager, fix the findings, repeat until clean.
+8. Commit. Small commits, one concern each, with a message that says _why_.
+
+## Rule 1: Test-driven development
+
+- No production code without a failing test that requires it. Bug fix = first a test that reproduces the bug.
+- Test behaviour through the public API, not implementation details. A refactor should not break tests.
+- Tests live next to the code: `foo.ts` → `foo.test.ts`.
+- Pure logic is tested with plain unit tests. DOM code is tested in happy-dom (see `src/app.test.ts`).
+- Each test checks one behaviour, and its name says which (`'clamps at min and max'`, not `'works'`).
+- No snapshot tests for logic; assert the exact value.
+
+## Rule 2: Separation of concerns
+
+Dependencies point inward: wiring → UI → logic. Never the other way.
+
+| Layer            | Where                            | May use                    | Must not                                                                      |
+| ---------------- | -------------------------------- | -------------------------- | ----------------------------------------------------------------------------- |
+| Pure logic       | `src/lib/*.ts` (except `dom.ts`) | other pure modules         | touch `document`, `window`, storage, network, time, randomness (pass them in) |
+| DOM helpers      | `src/lib/dom.ts`                 | DOM APIs                   | contain app logic                                                             |
+| UI               | `src/app.ts`, future `src/ui/*`  | logic + DOM helpers        | contain business rules (call a reducer or function from `src/lib`)            |
+| Composition root | `src/main.ts`                    | everything                 | contain logic. Wiring only, which is why it is excluded from coverage         |
+| Build logic      | `scripts/lib/*.ts`               | Node built-ins, build deps | do file or process I/O (take a `read` function or a string)                   |
+| Build CLIs       | `scripts/*.ts`                   | `scripts/lib`              | contain logic. I/O wiring only                                                |
+
+- One module, one reason to change. When a file does two things, split it.
+- State changes go through pure functions (`state, action → state`), like `counterReducer`.
+- Side effects (DOM, timers, `fetch`, `localStorage`) live at the edges and are injected, so the core stays testable.
+
+## Rule 3: You aren't gonna need it (YAGNI)
+
+Build what the current task needs, nothing for "later".
+
+- No new dependency unless it removes more code than it adds _and_ fits the size budget. A framework (React, Vue…) is a project decision, not something to add as part of a task.
+- No options, flags, parameters or config that no caller uses today.
+- No abstraction before the third real use (rule of three). Two similar call sites can stay similar.
+- No speculative generality: no plugin systems, base classes, factories or interfaces with one implementation.
+- No dead code, commented-out code or TODO stubs. Delete it; git remembers.
+- The budget is real: 14 kB gzipped for the whole app (`package.json` → `budget`). Every byte must earn its place.
+
+## Rule 4: Coverage ≥ 80%
+
+- Enforced by Vitest thresholds in `vite.config.ts` (lines, functions, branches, statements ≥ 80%). `npm run test` fails below that, and so does the pre-commit hook.
+- **Never** lower a threshold or add an exclusion to make the numbers pass. If coverage drops, write the missing test.
+- Exclusions are only for entry points that contain no logic: `src/main.ts` and the `scripts/*.ts` CLIs (coverage measures `src/` and `scripts/lib/`). If an entry point grows a branch, move that logic into a tested module.
+- Coverage is a floor, not a goal. 100% with weak assertions is worse than 85% with sharp ones. Cover the edge cases (empty, boundary, error).
+
+## Rule 5: No duplication
+
+- Enforced by jscpd (`npm run dupes`, config in `.jscpd.json`): any clone of 40+ tokens in `src/`, `scripts/` or `index.html` fails the check.
+- Fix a clone by extracting a well-named function or constant. Never by tweaking code until the detector stops noticing.
+- Tests are excluded from the detector, but keep them DRY too: use small helpers like `page()` and `read()` in the existing tests.
+- Repeated Tailwind class strings belong in one constant (see `btn` in `src/app.ts`) or one component function.
+- Duplication rule vs YAGNI: extract once code is _actually_ repeated (rule 5), never in anticipation (rule 3).
+
+## Rule 6: Pre-commit review by a hard-to-please senior engineering manager
+
+Before **every** commit, after `npm run check` passes:
+
+1. Look at the full change: run `git status`, `git diff` and `git diff --staged`, and read every untracked file you added.
+2. **Switch roles.** You are now a senior engineering manager who did not write this code, is not happy with it, and has to maintain it for five years. Review the diff against the checklist below. Be specific (file:line), and be honest: real problems only, no invented ones to fill a quota.
+3. Write the review out with every finding labelled **blocking**, **major** or **minor**, each with the concrete fix.
+4. **Switch back** and fix every blocking and major finding (minor ones too, unless the fix is clearly not worth it; then say why). New behaviour starts with a test (rule 1).
+5. Run `npm run check` again, then repeat from step 1 on the new diff. Stop when a full review finds no blocking or major issues.
+6. Commit, and put a short summary of what the review changed in the commit body.
+
+Review checklist:
+
+- **Correctness:** edge cases (empty, zero, max, unicode, rapid clicks), error paths, off-by-one, async ordering.
+- **Tests:** was the test written first and would it have failed before? Does it assert behaviour or implementation? Is any case missing?
+- **Separation of concerns:** logic in the UI? I/O in a pure module? Wrong layer (rule 2 table)?
+- **YAGNI:** anything unused, speculative or over-abstracted? Could this be smaller?
+- **Duplication:** copy-paste, near-duplicates the detector missed, repeated class strings?
+- **Naming and readability:** would a new team member understand it without asking? Do comments explain _why_, not _what_?
+- **Types:** any `any`, `as` cast, `!` or `@ts-…` that hides a real problem?
+- **Performance and size:** does it grow the bundle? Is there work in a hot path, layout thrashing, or a listener leak?
+- **Accessibility:** semantic elements, labels, keyboard and focus, contrast, `aria-live` for dynamic content.
+- **Security:** `innerHTML` with untrusted data, `eval`, unescaped user input.
+- **Single-file constraint:** no external URLs, no `public/` files, above-the-fold markup in `index.html` so it gets critical CSS.
+
+Claude Code users can run this step with `/pre-commit-review`.
+
+## Never
+
+- Bypass hooks (`--no-verify`, `SKIP_SIMPLE_GIT_HOOKS=1`) or weaken a gate (thresholds, budgets, jscpd settings, lint rules) to get a change through.
+- Disable a lint rule inline without a comment explaining why.
+- Add files to `public/` or load anything from a URL: the output must stay one file.
+- Commit generated output (`dist/`, `.build/`, `coverage/`).
+
+## Definition of done
+
+- Behaviour is covered by tests that were written first.
+- `npm run verify` passes (types, lint, duplication, coverage ≥ 80%, build, dist gate and budget).
+- The pre-commit review found no blocking or major issues.
+- `README.md` / `AGENTS.md` are updated if a command, convention or architecture rule changed.
