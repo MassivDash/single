@@ -5,6 +5,7 @@
   "type": "module",
   "description": "Keep the source in many small files, ship one HTML file. A template for AI-agent-built reports and deliverables.",
   "author": "spaceout.pl",
+  "license": "MIT",
   "homepage": "https://spaceout.pl",
   "engines": {
     "node": ">=22.18"
