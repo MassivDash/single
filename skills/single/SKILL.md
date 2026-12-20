@@ -86,11 +86,11 @@ Read `AGENTS.md` and `README.md` in full before writing code. Its workflow is no
 - **Logic:** pure functions in `src/lib/*.ts` (totals, grouping, status, formatting), test-first.
 - **Sections:** one small module per section in `src/sections/*.ts`, each rendering from data with the `h()` helper. `src/app.ts` only composes the sections.
 - **Long prose:** keep it in HTML fragments, `src/content/<section>.html`, imported with `import intro from '../content/intro.html?raw'`. Only use trusted, author-written content this way, never user input.
-- **Charts and diagrams:** inline SVG generated from the data modules. Add a chart library only if the user needs interactivity that SVG can't give, and it fits the budget.
+- **Charts and diagrams:** inline SVG generated from the data modules. Add a chart library only if the user needs interactivity that SVG can't give, and it's worth its size.
 - **Images the user attaches:** save them to `src/assets/`, compress them, and reference them as `AGENTS.md` → **Images** says. The build inlines them as base64, so they end up inside the one file. Always write real `alt` text from what the image shows.
 - **Print:** reports get printed. Use Tailwind `print:` variants (hide navigation, avoid page breaks inside cards).
 - **Accessibility:** real headings in order, tables with `<th scope>`, alt text, sufficient contrast.
-- **Size budget:** 14 kB gzipped by default (`package.json` → `budget`). If the real content legitimately needs more, ask the user before raising it, and say why in the commit message.
+- **Size: aim small, never block.** The file is shared by email and Teams, not served, so it may be as big as the content really needs. The budgets in `package.json` → `budget` (code, critical CSS, images) are targets: `npm run verify` warns when one is exceeded but still passes. Make it as small and fast as you can (compress images, no unused code or dependencies). If the content really needs more, keep it and tell the user how big the file is and why. Above 20 MB, warn them that many email systems reject attachments that big, and suggest Teams, OneDrive or SharePoint.
 
 ## 5. Verify, review, deliver
 
