@@ -10,6 +10,38 @@ People share reports and workflows as one HTML file. Editing that one big file o
 
 Template: `https://github.com/MassivDash/single` (GitHub template repo).
 
+## Before anything else: Node 24
+
+Single needs Node 24 or newer. Check with `node -v` every time you start working.
+
+If it is missing or older, **don't** install Node system-wide yourself (no `brew`, `winget`, `apt`, `choco`, installers or admin prompts) and don't send the user off to install it. Run the script that comes with this skill instead. It uses the system Node when that is new enough. Otherwise it downloads the official Node 24 from nodejs.org, verifies its checksum and unpacks it into the user's own folder (`~/.single/node`): no admin rights, nothing system-wide, shared by all Single projects. Tell the user in one line that you're doing this.
+
+The scripts are in the `scripts/` folder next to this `SKILL.md`:
+
+- macOS / Linux: `sh <skill folder>/scripts/get-node.sh`
+- Windows (PowerShell): `powershell -NoProfile -ExecutionPolicy Bypass -File "<skill folder>\scripts\get-node.ps1"`
+
+If the `scripts/` folder is missing (an old install of this skill), use the copies on GitHub:
+
+- macOS / Linux: `curl -fsSL https://raw.githubusercontent.com/MassivDash/single/main/skills/single/scripts/get-node.sh | sh`
+- Windows: `$f = Join-Path $env:TEMP 'get-node.ps1'; Invoke-WebRequest -UseBasicParsing https://raw.githubusercontent.com/MassivDash/single/main/skills/single/scripts/get-node.ps1 -OutFile $f; powershell -NoProfile -ExecutionPolicy Bypass -File $f`
+
+The last line it prints is `NODE_BIN=<folder>`. Shells often don't carry over between your commands, so put that folder first on `PATH` in **every** command that runs `node`, `npm` or `npx`:
+
+- bash / zsh: `export PATH="<folder>:$PATH"; npm run check`
+- PowerShell: `$env:Path = "<folder>;$env:Path"; npm run check`
+- cmd: `set "PATH=<folder>;%PATH%" && npm run check`
+
+Then confirm `node -v` prints v24 or newer.
+
+When it doesn't work:
+
+- **PowerShell says running scripts is disabled by group policy:** the company blocks scripts. Don't try to get around it. Tell the user they need Node 24 from their company software portal or IT.
+- **Downloads fail behind a company proxy:** ask the user for the proxy address (don't guess) and set `HTTPS_PROXY` (and `HTTP_PROXY`) for the script and for `npm`. If the company mirrors nodejs.org, set `SINGLE_NODE_MIRROR` to that mirror; if it has its own npm registry, `npm config set registry <url>`.
+- **`npm install` fails with `self-signed certificate in certificate chain` or `unable to get local issuer certificate`:** the company inspects HTTPS traffic. Ask the user (or IT) for the company root certificate as a `.pem` file and set `NODE_EXTRA_CA_CERTS=<path to .pem>`. **Never** turn certificate checks off (`strict-ssl=false`, `NODE_TLS_REJECT_UNAUTHORIZED=0`).
+- **No internet access at all:** stop and say so. Single needs to download its packages once.
+- **`git` is missing:** the project still builds, but the quality hooks can't install. Tell the user and still run `npm run check` and `npm run verify` yourself before each commit you would have made.
+
 ## 0. New project or revision?
 
 - If the current folder (or the one the user names) already has an `AGENTS.md` that mentions **Single**, it is an existing project. Skip to step 3.
@@ -22,7 +54,7 @@ Get only what you can't infer: what the deliverable is, who reads it, the data/c
 
 ## 2. Create the project from the template
 
-Check the prerequisites: Node ≥ 22.18 (`node -v`; Node 24 recommended; with nvm run `nvm install 24`) and `git`. If Node is missing, ask the user to install it; don't install it yourself without asking.
+Check the prerequisites: Node 24 (see **Before anything else** above) and `git`.
 
 **Pick a template.** Default to `vanilla` (TypeScript, no framework). It's the smallest and right for reports, documents and dashboards. Use `react`, `svelte` or `vue` only when the user asks for one, or when the deliverable is a genuinely app-like tool with lots of interactive state. Every template bundles everything into the one file (no CDN). Measured gzipped size of the demo page: vanilla 7 kB, svelte 24 kB, vue 32 kB, react 73 kB.
 
@@ -37,7 +69,7 @@ If the user wants a GitHub repo too, ask public or private first (default privat
 
 Then, in the new project:
 
-1. Run `nvm use` if nvm is available.
+1. Check `node -v` is v24 or newer (with the `PATH` from **Before anything else** if you used the script).
 2. Update `description` in `package.json`; set `<title>` and the `<meta name="description">` in `index.html`.
 3. Replace the README's top section (everything above `## Under the hood`) with the deliverable's name, its audience and a one-paragraph summary. Keep the rest.
 4. `npm run check`, then commit: `Start <name> from the Single template`.

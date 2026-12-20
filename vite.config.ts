@@ -21,7 +21,7 @@ export default defineConfig({
   },
   test: {
     environment: 'happy-dom',
-    include: ['src/**/*.test.ts', 'scripts/**/*.test.ts'],
+    include: ['src/**/*.test.ts', 'scripts/**/*.test.ts', 'skills/**/*.test.ts'],
     passWithNoTests: false,
     restoreMocks: true,
     setupFiles: ['./vitest.setup.ts'],
