@@ -79,7 +79,7 @@ Working on this repo, as an agent or a human? Read [AGENTS.md](AGENTS.md) first:
 ## Use
 
 ```bash
-nvm use            # Node 24 (see .nvmrc; engine-strict is on)
+nvm use            # Node 24 (see .nvmrc; engine-strict is on). No Node or no nvm? See AGENTS.md
 npm install        # also installs the git hooks
 npm run dev        # dev server with HMR
 npm run verify     # typecheck + lint + test + build + dist gate
