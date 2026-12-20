@@ -1,10 +1,13 @@
+import { svelte } from '@sveltejs/vite-plugin-svelte';
 import tailwindcss from '@tailwindcss/vite';
+import { svelteTesting } from '@testing-library/svelte/vite';
 import { defineConfig } from 'vitest/config';
 
 // Vite produces a normal multi-file build in .build/.
 // scripts/bundle.ts then extracts critical CSS and inlines everything into dist/index.html.
 export default defineConfig({
-  plugins: [tailwindcss()],
+  // svelteTesting: browser build of Svelte in tests, and automatic cleanup between tests.
+  plugins: [svelte(), tailwindcss(), svelteTesting()],
   build: {
     outDir: '.build',
     emptyOutDir: true,
@@ -25,7 +28,7 @@ export default defineConfig({
     restoreMocks: true,
     coverage: {
       provider: 'v8',
-      include: ['src/**/*.ts', 'scripts/lib/**/*.ts'],
+      include: ['src/**/*.{ts,svelte}', 'scripts/lib/**/*.ts'],
       // Entry points are wiring only (no logic) and are exercised by `npm run build`.
       exclude: ['**/*.test.ts', 'src/main.ts'],
       reporter: ['text-summary', 'text', 'html'],

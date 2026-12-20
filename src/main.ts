@@ -1,5 +1,6 @@
 import './styles.css';
-import { mountApp } from './app.ts';
+import { mount } from 'svelte';
+import App from './App.svelte';
 import { $ } from './lib/dom.ts';
 
-mountApp($('#app'));
+mount(App, { target: $('#app') });

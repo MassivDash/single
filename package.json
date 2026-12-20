@@ -13,7 +13,7 @@
     "dev": "vite",
     "build": "vite build && node scripts/bundle.ts",
     "preview": "vite preview --outDir dist",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
     "lint": "biome check .",
     "format": "biome check --write .",
     "test": "vitest run --coverage",
@@ -30,15 +30,18 @@
     "pre-push": "npm run verify"
   },
   "budget": {
-    "gzipBytes": 14000,
-    "brotliBytes": 12000,
+    "gzipBytes": 28000,
+    "brotliBytes": 25000,
     "criticalCssBytes": 16000,
     "imageBytes": 1000000,
     "maxImageBytes": 300000
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.11",
+    "@sveltejs/ts-content-mapper": "^0.2.1",
+    "@sveltejs/vite-plugin-svelte": "^7.3.3",
     "@tailwindcss/vite": "^4.3.5",
+    "@testing-library/svelte": "^5.4.2",
     "@types/html-minifier-terser": "^7.0.2",
     "@types/node": "^26.6.12",
     "@vitest/coverage-v8": "^5.1.2",
@@ -49,9 +52,13 @@
     "jscpd": "^5.4.4",
     "postcss": "^8.5.35",
     "simple-git-hooks": "^2.14.0",
+    "svelte-check": "^4.8.1",
     "tailwindcss": "^4.3.5",
     "typescript": "^7.1.2",
     "vite": "^8.4.4",
     "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "svelte": "^5.62.0"
   }
 }

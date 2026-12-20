@@ -1,4 +1,4 @@
-# Single
+# Single: Svelte template
 
 **Keep the source in many small files. Ship one HTML file.**
 
@@ -21,7 +21,7 @@ Single is the answer to that.
 - **Small files in, one file out.** The source is split into small, focused files: content, components, logic, styles. An agent edits only the part a change touches, so a fix costs what the fix is worth. One command (`npm run build`) still produces exactly the deliverable people expect: `dist/index.html`, one file that opens offline and makes no network requests.
 - **Engineering discipline built in.** [AGENTS.md](AGENTS.md) gives every AI agent working here a professional workflow: test-driven development, separation of concerns, YAGNI, at least 80% test coverage, no copy-paste, and a strict code review before every commit. Git hooks enforce the checkable parts, so the agent cannot skip them.
 - **Every iteration is safe to make.** Each change is a reviewed, tested commit. You can see what changed, and you can undo it.
-- **Fast by default.** Critical CSS, minification and a size budget (14 kB gzipped) keep the delivered file light enough to open instantly.
+- **Fast by default.** Critical CSS, minification and a size budget (28 kB gzipped, the Svelte 5 runtime is about 17 kB gzipped) keep the delivered file light enough to open instantly.
 
 ## Templates
 
@@ -62,17 +62,18 @@ See [skills/README.md](skills/README.md) for details. To start a project by hand
 
 Working on this repo, as an agent or a human? Read [AGENTS.md](AGENTS.md) first: its workflow is mandatory.
 
-| Concern         | Tool                                                                   |
-| --------------- | ---------------------------------------------------------------------- |
-| Types           | TypeScript 7 (`tsc --noEmit`, strictest flags)                         |
-| CSS             | Tailwind CSS v4 (scans only `index.html` + `src/`)                     |
-| Bundle          | Vite 8 → `scripts/lib/single-file.ts` inlines everything into one file |
-| Critical CSS    | beasties picks rules used by the static shell → `<style>` in `<head>`  |
-| Lint and format | Biome                                                                  |
-| Unit tests      | Vitest + happy-dom, coverage ≥ 80% per file enforced                   |
-| Duplication     | jscpd (`.jscpd.json`), any clone fails the check                       |
-| Build gate      | `scripts/check-dist.ts`: single file, no external refs, size budgets   |
-| Git hooks       | simple-git-hooks: pre-commit = `check`, pre-push = `verify`            |
+| Concern         | Tool                                                                                |
+| --------------- | ----------------------------------------------------------------------------------- |
+| Types           | TypeScript 7, strictest flags, checked with `svelte-check` (covers `.svelte` files) |
+| UI              | Svelte 5, bundled into the file (no CDN)                                            |
+| CSS             | Tailwind CSS v4 (scans only `index.html` + `src/`)                                  |
+| Bundle          | Vite 8 → `scripts/lib/single-file.ts` inlines everything into one file              |
+| Critical CSS    | beasties picks rules used by the static shell → `<style>` in `<head>`               |
+| Lint and format | Biome                                                                               |
+| Unit tests      | Vitest + happy-dom, coverage ≥ 80% per file enforced                                |
+| Duplication     | jscpd (`.jscpd.json`), any clone fails the check                                    |
+| Build gate      | `scripts/check-dist.ts`: single file, no external refs, size budgets                |
+| Git hooks       | simple-git-hooks: pre-commit = `check`, pre-push = `verify`                         |
 
 ## Use
 
@@ -91,7 +92,7 @@ The output is `dist/index.html`. Open it from disk, email it, put it on any stat
 | ---------------------------------- | ---------------------------------------------------------------------------- |
 | `dev`                              | Vite dev server                                                              |
 | `build`                            | `vite build` to `.build/`, then `scripts/bundle.ts` writes `dist/index.html` |
-| `typecheck` / `lint` / `format`    | tsc, Biome check, Biome fix                                                  |
+| `typecheck` / `lint` / `format`    | svelte-check, Biome check, Biome fix                                         |
 | `test` / `test:watch` / `coverage` | Vitest (`test` and `coverage` enforce the 80% thresholds)                    |
 | `dupes`                            | jscpd duplicate-code check                                                   |
 | `check`                            | typecheck + lint + dupes + test with coverage (**pre-commit**)               |
@@ -125,7 +126,7 @@ Attach images and they end up inside the one file. Put them in `src/assets/`, th
 
 ## Budgets
 
-In `package.json` → `budget`. Critical CSS (the `<head>` part) may be up to 16 kB uncompressed: Tailwind's fixed base is about 6.5 kB of any styled page. Images have their own budgets: 300 kB per image and 1 MB in total (inlined size), so a photo doesn't eat the code budget. The default gzip budget for the code (HTML, CSS, JS) is 14 kB: a page that size fits in the first TCP round trip (initial congestion window of 10 packets). The gate fails the push when a budget is exceeded, an external resource sneaks in, a classic `<script>` blocks rendering in `<head>`, or `dist/` holds more than one file.
+In `package.json` → `budget`. Critical CSS (the `<head>` part) may be up to 16 kB uncompressed: Tailwind's fixed base is about 6.5 kB of any styled page. Images have their own budgets: 300 kB per image and 1 MB in total (inlined size), so a photo doesn't eat the code budget. The gzip budget for the code (HTML, CSS, JS) is 28 kB on this template, because the Svelte 5 runtime is about 17 kB gzipped. (The vanilla template keeps 14 kB, which fits in the first TCP round trip.) The gate fails the push when a budget is exceeded, an external resource sneaks in, a classic `<script>` blocks rendering in `<head>`, or `dist/` holds more than one file.
 
 ## Conventions
 
