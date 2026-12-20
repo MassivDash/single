@@ -2,7 +2,7 @@
   "$comment": "Project rule: no copy-paste. Fails on any clone of 40+ tokens in app or build code.",
   "path": ["src", "scripts", "index.html"],
   "ignore": ["**/*.test.ts", "**/node_modules/**", "dist/**", ".build/**", "coverage/**"],
-  "format": ["typescript", "javascript", "css", "markup"],
+  "format": ["typescript", "vue", "javascript", "css", "markup"],
   "minTokens": 40,
   "minLines": 4,
   "threshold": 0,

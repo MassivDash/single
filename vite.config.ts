@@ -1,10 +1,11 @@
 import tailwindcss from '@tailwindcss/vite';
+import vue from '@vitejs/plugin-vue';
 import { defineConfig } from 'vitest/config';
 
 // Vite produces a normal multi-file build in .build/.
 // scripts/bundle.ts then extracts critical CSS and inlines everything into dist/index.html.
 export default defineConfig({
-  plugins: [tailwindcss()],
+  plugins: [vue(), tailwindcss()],
   build: {
     outDir: '.build',
     emptyOutDir: true,
@@ -23,9 +24,10 @@ export default defineConfig({
     include: ['src/**/*.test.ts', 'scripts/**/*.test.ts'],
     passWithNoTests: false,
     restoreMocks: true,
+    setupFiles: ['./vitest.setup.ts'],
     coverage: {
       provider: 'v8',
-      include: ['src/**/*.ts', 'scripts/lib/**/*.ts'],
+      include: ['src/**/*.{ts,vue}', 'scripts/lib/**/*.ts'],
       // Entry points are wiring only (no logic) and are exercised by `npm run build`.
       exclude: ['**/*.test.ts', 'src/main.ts'],
       reporter: ['text-summary', 'text', 'html'],

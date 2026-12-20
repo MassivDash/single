@@ -13,7 +13,7 @@
     "dev": "vite",
     "build": "vite build && node scripts/bundle.ts",
     "preview": "vite preview --outDir dist",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "vue-tsc --noEmit",
     "lint": "biome check .",
     "format": "biome check --write .",
     "test": "vitest run --coverage",
@@ -30,8 +30,8 @@
     "pre-push": "npm run verify"
   },
   "budget": {
-    "gzipBytes": 14000,
-    "brotliBytes": 12000,
+    "gzipBytes": 36000,
+    "brotliBytes": 32000,
     "criticalCssBytes": 16000,
     "imageBytes": 1000000,
     "maxImageBytes": 300000
@@ -39,8 +39,10 @@
   "devDependencies": {
     "@biomejs/biome": "^2.6.11",
     "@tailwindcss/vite": "^4.3.5",
+    "@testing-library/dom": "^10.4.2",
     "@types/html-minifier-terser": "^7.0.2",
     "@types/node": "^26.6.12",
+    "@vitejs/plugin-vue": "^6.1.2",
     "@vitest/coverage-v8": "^5.1.2",
     "beasties": "^0.5.7",
     "css-what": "^8.1.0",
@@ -50,8 +52,12 @@
     "postcss": "^8.5.35",
     "simple-git-hooks": "^2.14.0",
     "tailwindcss": "^4.3.5",
-    "typescript": "^7.1.2",
+    "typescript": "^6.0.3",
     "vite": "^8.4.4",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "vue-tsc": "^3.4.3"
+  },
+  "dependencies": {
+    "vue": "^3.5.48"
   }
 }

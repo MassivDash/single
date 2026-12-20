@@ -1,5 +1,6 @@
 import './styles.css';
-import { mountApp } from './app.ts';
+import { createApp } from 'vue';
+import App from './App.vue';
 import { $ } from './lib/dom.ts';
 
-mountApp($('#app'));
+createApp(App).mount($('#app'));
