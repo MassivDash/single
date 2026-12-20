@@ -22,31 +22,23 @@ Get only what you can't infer: what the deliverable is, who reads it, the data/c
 
 ## 2. Create the project from the template
 
-Check the prerequisites: `git`, and Node ≥ 22.18 (`node -v`; Node 24 recommended; with nvm run `nvm install 24`). If Node is missing, ask the user to install it; don't install it yourself without asking.
+Check the prerequisites: Node ≥ 22.18 (`node -v`; Node 24 recommended; with nvm run `nvm install 24`) and `git`. If Node is missing, ask the user to install it; don't install it yourself without asking.
 
-Pick one of the two options. The commands are for bash; on Windows PowerShell, use the equivalents (e.g. `Remove-Item -Recurse -Force .git, skills`).
-
-**A. Local only (default).**
+**Pick a template.** Default to `vanilla` (TypeScript, no framework). It's the smallest and right for reports, documents and dashboards. Use `react`, `svelte` or `vue` only when the user asks for one, or when the deliverable is a genuinely app-like tool with lots of interactive state. Every template bundles everything into the one file (no CDN). The approximate gzipped size of an empty page is vanilla ~7 kB, svelte ~10 kB, vue ~40 kB, react ~60 kB.
 
 ```bash
-git clone --depth 1 https://github.com/MassivDash/single.git <name>
+npm create single@latest <name> -- --template <vanilla|react|svelte|vue>
 cd <name>
-rm -rf .git skills
-git init -b main
 ```
 
-**B. Its own GitHub repo.** Only if the user asks for one. Confirm public or private first (default private):
+This downloads the template, sets the package name, runs `git init` and `npm install` (which installs the git hooks). If `npm create` is unavailable, do it by hand: `git clone --depth 1 --branch <main|react|svelte|vue> https://github.com/MassivDash/single.git <name>`, then delete `.git` and `skills/`, run `git init -b main`, then `npm install`. (`vanilla` is the `main` branch.) On Windows PowerShell use the equivalents, e.g. `Remove-Item -Recurse -Force .git, skills`.
 
-```bash
-gh repo create <name> --template MassivDash/single --private --clone
-cd <name>
-rm -rf skills
-```
+If the user wants a GitHub repo too, ask public or private first (default private), then from the project folder: `gh repo create <name> --private --source . --push`.
 
 Then, in the new project:
 
-1. `nvm use` if nvm is available, then `npm install` (this also installs the git hooks).
-2. Set `name` in `package.json` to `<name>` and update `description`; set `<title>` and the `<meta name="description">` in `index.html`.
+1. Run `nvm use` if nvm is available.
+2. Update `description` in `package.json`; set `<title>` and the `<meta name="description">` in `index.html`.
 3. Replace the README's top section (everything above `## Under the hood`) with the deliverable's name, its audience and a one-paragraph summary. Keep the rest.
 4. `npm run check`, then commit: `Start <name> from the Single template`.
 
@@ -56,14 +48,14 @@ Read `AGENTS.md` and `README.md` in full before writing code. Its workflow is no
 
 ## 4. Building a report with Single
 
-- **Remove the example app first.** Demo code is dead code (YAGNI). Delete, with their tests: `src/lib/counter.ts`, `src/lib/page-stats.ts`, `src/sections/counter.ts`, `src/sections/stats.ts`, `src/sections/links.ts` and `src/data/links.ts`. Replace the Single hero in `index.html` (logo, title, badges, footer) with the report's own header. Keep `src/lib/dom.ts` (the `h()` helper) and `src/sections/ui.ts` (shared card styles), then rewrite `src/app.ts` to compose your sections.
+- **Remove the example app first.** Delete everything listed under **Demo code** in the project's `AGENTS.md` (it differs per template), and keep what that section says to keep. Demo code is dead code (YAGNI).
 - **Above the fold goes in `index.html`:** title, subtitle, date, key summary. It paints instantly from the critical CSS, with no JS needed.
 - **Data:** typed modules in `src/data/*.ts` (e.g. `export const milestones: readonly Milestone[] = [...]`). Numbers live in one place, never repeated in prose.
 - **Logic:** pure functions in `src/lib/*.ts` (totals, grouping, status, formatting), test-first.
 - **Sections:** one small module per section in `src/sections/*.ts`, each rendering from data with the `h()` helper. `src/app.ts` only composes the sections.
 - **Long prose:** keep it in HTML fragments, `src/content/<section>.html`, imported with `import intro from '../content/intro.html?raw'`. Only use trusted, author-written content this way, never user input.
 - **Charts and diagrams:** inline SVG generated from the data modules. Add a chart library only if the user needs interactivity that SVG can't give, and it fits the budget.
-- **Images:** import them so they're inlined as `data:` URIs. Compress them first.
+- **Images the user attaches:** save them to `src/assets/`, compress them, and reference them as `AGENTS.md` → **Images** says. The build inlines them as base64, so they end up inside the one file. Always write real `alt` text from what the image shows.
 - **Print:** reports get printed. Use Tailwind `print:` variants (hide navigation, avoid page breaks inside cards).
 - **Accessibility:** real headings in order, tables with `<th scope>`, alt text, sufficient contrast.
 - **Size budget:** 14 kB gzipped by default (`package.json` → `budget`). If the real content legitimately needs more, ask the user before raising it, and say why in the commit message.

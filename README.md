@@ -23,6 +23,22 @@ Single is the answer to that.
 - **Every iteration is safe to make.** Each change is a reviewed, tested commit. You can see what changed, and you can undo it.
 - **Fast by default.** Critical CSS, minification and a size budget (14 kB gzipped) keep the delivered file light enough to open instantly.
 
+## Templates
+
+Every template follows the same rules, hooks and build, and bundles everything into one file (no CDN, zero network requests):
+
+| Template  | Branch                                                       | Use it for                                   | Empty page, gzipped |
+| --------- | ------------------------------------------------------------ | -------------------------------------------- | ------------------- |
+| `vanilla` | [`main`](https://github.com/MassivDash/single)               | Reports, documents, dashboards (default)     | ~7 kB               |
+| `svelte`  | [`svelte`](https://github.com/MassivDash/single/tree/svelte) | Interactive tools, smallest framework output | ~10 kB              |
+| `vue`     | [`vue`](https://github.com/MassivDash/single/tree/vue)       | Interactive tools, teams that know Vue       | ~40 kB              |
+| `react`   | [`react`](https://github.com/MassivDash/single/tree/react)   | Interactive tools, teams that know React     | ~60 kB              |
+
+```bash
+npm create single@latest my-report                       # vanilla
+npm create single@latest my-tool -- --template react     # or svelte, vue
+```
+
 ## For the person asking for the deliverable
 
 You don't need to know any of the tooling below.
@@ -40,7 +56,7 @@ For the next revision, just ask for the change. The agent works on the relevant 
 curl -fsSL https://raw.githubusercontent.com/MassivDash/single/main/skills/install.sh | bash
 ```
 
-See [skills/README.md](skills/README.md) for details. To start a project by hand instead, click **Use this template** on GitHub, or run `gh repo create my-report --template MassivDash/single --private --clone`.
+See [skills/README.md](skills/README.md) for details. To start a project by hand instead, run `npm create single@latest my-report` (see [Templates](#templates)), or click **Use this template** on GitHub.
 
 ## Under the hood
 
@@ -103,13 +119,17 @@ Skip hooks in an emergency with `SKIP_SIMPLE_GIT_HOOKS=1 git commit ...`.
 - `CRITICAL=0 npm run build` turns the split off and puts all CSS in `<head>`.
 - **Only used CSS ships.** Tailwind generates only the utilities you use. The build then drops its reset rules for HTML elements that appear nowhere in the shipped HTML or JS (tables, forms, `<abbr>`…), and internal CSS variables that nothing reads (`scripts/lib/purge.ts`). Unparseable selectors are always kept.
 
+## Images
+
+Attach images and they end up inside the one file. Put them in `src/assets/`, then reference them from `index.html` (`<img src="./src/assets/chart.webp" alt="…">`) or import them in code (`import chart from './assets/chart.webp'`). The build turns every one into a base64 `data:` URI. Compress first (WebP for photos, SVG for logos), always add `alt` text, and don't use images as CSS backgrounds: they'd be embedded twice. The full rules are in [AGENTS.md](AGENTS.md#images).
+
 ## Budgets
 
-In `package.json` → `budget`. Critical CSS (the `<head>` part) may be up to 16 kB uncompressed: Tailwind's fixed base is about 6.5 kB of any styled page. The default gzip budget for the whole file is 14 kB: a page that size fits in the first TCP round trip (initial congestion window of 10 packets). The gate fails the push when a budget is exceeded, an external resource sneaks in, a classic `<script>` blocks rendering in `<head>`, or `dist/` holds more than one file.
+In `package.json` → `budget`. Critical CSS (the `<head>` part) may be up to 16 kB uncompressed: Tailwind's fixed base is about 6.5 kB of any styled page. Images have their own budgets: 300 kB per image and 1 MB in total (inlined size), so a photo doesn't eat the code budget. The default gzip budget for the code (HTML, CSS, JS) is 14 kB: a page that size fits in the first TCP round trip (initial congestion window of 10 packets). The gate fails the push when a budget is exceeded, an external resource sneaks in, a classic `<script>` blocks rendering in `<head>`, or `dist/` holds more than one file.
 
 ## Conventions
 
 - Logic goes in pure functions (`src/lib/*`, `scripts/lib/*`) with `*.test.ts` next to them; content goes in `src/data/*`; UI is one small module per section in `src/sections/*`; `src/app.ts` and the CLIs (`scripts/*.ts`) only wire things together. Full layering rules are in [AGENTS.md](AGENTS.md).
 - Imports use explicit `.ts` extensions (`erasableSyntaxOnly`: the build scripts run directly on Node with type stripping, no compiler step).
-- Images and fonts you `import` are inlined as `data:` URIs. Keep them small; they count against the budget.
+- Images go in `src/assets/` and are inlined as base64 `data:` URIs: see [Images](#images).
 - No `public/` folder: anything there would be a second file.

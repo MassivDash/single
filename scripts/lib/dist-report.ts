@@ -1,6 +1,8 @@
 /**
  * Pure analysis behind the dist gate (scripts/check-dist.ts).
  * 14 kB gzip is the default budget because that fits in the first TCP round trip (initcwnd = 10 packets).
+ * That budget is for code (HTML, CSS, JS): inlined images are measured against their own budgets,
+ * otherwise a single photo would make the code budget meaningless.
  */
 import { brotliCompressSync, constants, gzipSync } from 'node:zlib';
 
@@ -8,6 +10,10 @@ export interface Budget {
   gzipBytes: number;
   brotliBytes: number;
   criticalCssBytes: number;
+  /** Total size of all inlined (base64) images. */
+  imageBytes: number;
+  /** Size of the largest single inlined image. */
+  maxImageBytes: number;
 }
 
 export interface Report {
@@ -17,6 +23,9 @@ export interface Report {
   criticalCssBytes: number;
   deferredCssBytes: number;
   jsBytes: number;
+  imageCount: number;
+  imageBytes: number;
+  largestImageBytes: number;
   errors: string[];
 }
 
@@ -25,6 +34,8 @@ const FETCHING =
   /<(script|link|img|source|iframe|video|audio|embed|object|track|image)\b[^>]*?\s(src|href|srcset|data|poster)\s*=\s*["']?([^"'\s>]+)/gi;
 const CSS_URL = /url\(\s*["']?([^"')]+)["']?\s*\)/gi;
 const isInline = (url: string): boolean => url.startsWith('data:') || url.startsWith('#');
+
+const IMAGE = /data:image\/[\w.+-]+;base64,[A-Za-z0-9+/=]+/g;
 
 const bodyOf = (re: RegExp, html: string): string[] =>
   [...html.matchAll(re)].map((m) => m[1] ?? '');
@@ -52,7 +63,18 @@ export function analyze(html: string, budget: Budget): Report {
   }
   if (!criticalCss) errors.push('No critical CSS found in <head>');
 
-  const buf = Buffer.from(html);
+  const images = [...html.matchAll(IMAGE)].map(([uri]) => uri);
+  const unique = new Set(images);
+  for (const uri of unique) {
+    const times = images.filter((i) => i === uri).length;
+    if (times > 1) {
+      errors.push(
+        `Image inlined ${times} times (${uri.length} B each): embed it once with <img>, not as a CSS background`,
+      );
+    }
+  }
+
+  const buf = Buffer.from(html.replace(IMAGE, ''));
   const report: Report = {
     rawBytes: buf.length,
     gzipBytes: gzipSync(buf, { level: 9 }).length,
@@ -62,15 +84,25 @@ export function analyze(html: string, budget: Budget): Report {
     criticalCssBytes: Buffer.byteLength(criticalCss),
     deferredCssBytes: Buffer.byteLength(deferredCss),
     jsBytes: Buffer.byteLength(js),
+    imageCount: unique.size,
+    imageBytes: images.reduce((sum, uri) => sum + uri.length, 0),
+    largestImageBytes: Math.max(0, ...images.map((uri) => uri.length)),
     errors,
   };
 
-  const over = (label: string, actual: number, limit: number): void => {
-    if (actual > limit) errors.push(`${label} ${actual} B > budget ${limit} B`);
+  const over = (label: string, actual: number, limit: number, hint = ''): void => {
+    if (actual > limit) errors.push(`${label} ${actual} B > budget ${limit} B${hint}`);
   };
   over('gzip', report.gzipBytes, budget.gzipBytes);
   over('brotli', report.brotliBytes, budget.brotliBytes);
   over('critical CSS', report.criticalCssBytes, budget.criticalCssBytes);
+  over(
+    'largest image',
+    report.largestImageBytes,
+    budget.maxImageBytes,
+    ' (compress it: WebP/AVIF, smaller dimensions)',
+  );
+  over('images', report.imageBytes, budget.imageBytes);
   return report;
 }
 
@@ -85,12 +117,14 @@ const kb = (n: number): string => `${(n / 1024).toFixed(2).padStart(7)} kB`;
 
 export function formatReport(r: Report, budget: Budget): string {
   const lines = [
-    `raw          ${kb(r.rawBytes)}`,
-    `gzip         ${kb(r.gzipBytes)}  (budget ${kb(budget.gzipBytes).trim()})`,
-    `brotli       ${kb(r.brotliBytes)}  (budget ${kb(budget.brotliBytes).trim()})`,
+    `code raw     ${kb(r.rawBytes)}`,
+    `code gzip    ${kb(r.gzipBytes)}  (budget ${kb(budget.gzipBytes).trim()})`,
+    `code brotli  ${kb(r.brotliBytes)}  (budget ${kb(budget.brotliBytes).trim()})`,
     `critical css ${kb(r.criticalCssBytes)}  (budget ${kb(budget.criticalCssBytes).trim()})`,
     `body css     ${kb(r.deferredCssBytes)}  (full sheet, end of <body>)`,
     `js           ${kb(r.jsBytes)}`,
+    `images       ${kb(r.imageBytes)}  (${r.imageCount} inlined, largest ${kb(r.largestImageBytes).trim()}; ` +
+      `budget ${kb(budget.imageBytes).trim()} total, ${kb(budget.maxImageBytes).trim()} each)`,
     '',
     r.errors.length
       ? `✖ dist check failed:\n  - ${r.errors.join('\n  - ')}`

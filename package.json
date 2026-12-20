@@ -32,7 +32,9 @@
   "budget": {
     "gzipBytes": 14000,
     "brotliBytes": 12000,
-    "criticalCssBytes": 16000
+    "criticalCssBytes": 16000,
+    "imageBytes": 1000000,
+    "maxImageBytes": 300000
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.11",

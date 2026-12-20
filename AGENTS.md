@@ -63,7 +63,7 @@ Build what the current task needs, nothing for "later".
 - No abstraction before the third real use (rule of three). Two similar call sites can stay similar.
 - No speculative generality: no plugin systems, base classes, factories or interfaces with one implementation.
 - No dead code, commented-out code or TODO stubs. Delete it; git remembers.
-- The budget is real: 14 kB gzipped for the whole app (`package.json` → `budget`). Every byte must earn its place.
+- The budget is real: 14 kB gzipped for the code (HTML, CSS, JS), plus separate image budgets (`package.json` → `budget`). Every byte must earn its place.
 
 ## Rule 4: Coverage ≥ 80%
 
@@ -107,6 +107,20 @@ Review checklist:
 
 Claude Code users can run this step with `/pre-commit-review`.
 
+## Images
+
+Users attach images (photos, screenshots, logos, charts) and they must end up inside the one file. The build does this: every image the source references is inlined as a base64 `data:` URI. Your job is to put it in the right place and keep it small.
+
+1. **Save it to `src/assets/`** with a descriptive kebab-case name (`q3-team-photo.webp`). Never in `public/`, never as a URL.
+2. **Compress it first.** Base64 adds about 33%, and gzip can't shrink images. Use WebP for photos and screenshots (quality ~80, at most ~1600 px wide), SVG for logos and diagrams, and PNG only when WebP isn't an option. Use whatever converter is installed (`cwebp`, `magick`, `ffmpeg`, `npx sharp-cli`). If none is, tell the user instead of shipping the original.
+3. **Reference it** so the build can inline it:
+   - Above the fold, in `index.html`: `<img src="./src/assets/q3-team-photo.webp" alt="…" width="800" height="450">`
+   - In code: `import teamPhoto from '../assets/q3-team-photo.webp';` then `h('img', { src: teamPhoto, alt: '…', width: 800, height: 450 })`
+4. **Always add `alt` text** (empty `alt=""` only for pure decoration) and `width`/`height` so nothing jumps while loading.
+5. **Not as a CSS background.** The critical CSS and the full sheet would each carry a copy, and the dist gate fails on any image inlined twice. Not inside `?raw` HTML fragments either: those aren't processed, so the image would never be inlined.
+
+The gate (`npm run verify`) reports every inlined image. It fails when one image is over `budget.maxImageBytes` (300 kB inlined) or all images together are over `budget.imageBytes` (1 MB). Compress harder before asking the requester to raise them.
+
 ## Never
 
 - Bypass hooks (`--no-verify`, `SKIP_SIMPLE_GIT_HOOKS=1`) or weaken a gate (thresholds, budgets, jscpd settings, lint rules) to get a change through.
@@ -114,6 +128,14 @@ Claude Code users can run this step with `/pre-commit-review`.
 - Disable a lint rule inline without a comment explaining why.
 - Add files to `public/` or load anything from a URL: the output must stay one file.
 - Commit generated output (`dist/`, `.build/`, `coverage/`).
+
+## Demo code
+
+The template ships a small demo (the Single welcome page). When this becomes a real project, delete it before building anything:
+
+- **Delete, with their tests:** `src/lib/counter.ts`, `src/lib/page-stats.ts`, `src/sections/counter.ts`, `src/sections/stats.ts`, `src/sections/links.ts`, `src/data/links.ts`.
+- **Replace:** the Single hero in `index.html` (logo, title, badges, footer) with the project's own header, and `src/app.ts` with the composition of your own sections.
+- **Keep:** `src/lib/dom.ts` (the `$` and `h()` helpers) and `src/sections/ui.ts` (shared card styles).
 
 ## Definition of done
 
