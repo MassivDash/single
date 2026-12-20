@@ -13,7 +13,12 @@ These rules are for any agent (or human) working in this repo. Follow them for e
 | `npm run verify`     | `check` + build + dist gate (**pre-push hook**)                            |
 | `npm run format`     | auto-fix formatting and import order                                       |
 
-Node 24 is required (`.nvmrc`). Run `nvm use` first.
+Node 24 is required (`.nvmrc`). Run `nvm use` first if you have nvm. If `node -v` is missing or older and there's no nvm, don't install Node system-wide: get a private copy for this user (no admin rights, verified download from nodejs.org, into `~/.single/node`):
+
+- macOS / Linux: `curl -fsSL https://raw.githubusercontent.com/MassivDash/single/main/skills/single/scripts/get-node.sh | sh`
+- Windows (PowerShell): `$f = Join-Path $env:TEMP 'get-node.ps1'; Invoke-WebRequest -UseBasicParsing https://raw.githubusercontent.com/MassivDash/single/main/skills/single/scripts/get-node.ps1 -OutFile $f; powershell -NoProfile -ExecutionPolicy Bypass -File $f`
+
+Then put the `NODE_BIN=` folder it prints first on `PATH` in every command. Behind a company proxy or HTTPS inspection, see "When it doesn't work" in the [`single` skill](https://github.com/MassivDash/single/blob/main/skills/single/SKILL.md#before-anything-else-node-24) (`HTTPS_PROXY`, `NODE_EXTRA_CA_CERTS`); never turn certificate checks off.
 
 ## Workflow (every change, in this order)
 
