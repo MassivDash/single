@@ -82,7 +82,8 @@ Read `AGENTS.md` and `README.md` in full before writing code. Its workflow is no
 
 - **Remove the example app first.** Delete everything listed under **Demo code** in the project's `AGENTS.md` (it differs per template), and keep what that section says to keep. Demo code is dead code (YAGNI).
 - **Above the fold goes in `index.html`:** title, subtitle, date, key summary. It paints instantly from the critical CSS, with no JS needed.
-- **Data:** typed modules in `src/data/*.ts` (e.g. `export const milestones: readonly Milestone[] = [...]`). Numbers live in one place, never repeated in prose.
+- **Data the user gives you as numbers in the chat:** typed modules in `src/data/*.ts` (e.g. `export const milestones: readonly Milestone[] = [...]`). Numbers live in one place, never repeated in prose.
+- **Data files (Excel, CSV, JSON):** follow `AGENTS.md` → **Data** exactly. Save the file to `data/source/`, look at its sheets and columns, define a dataset with **only** the columns the report needs in `scripts/datasets.ts`, run `npm run data`, and type it in `src/data/`. Never paste a spreadsheet's contents into code, and never import a source file directly: everything in the HTML can be read with "view source", hidden columns included. Aggregate when the report shows totals. Before delivering, search `dist/index.html` for a value that must not be shared (e.g. an email address from the source) and tell the user what data the file contains.
 - **Logic:** pure functions in `src/lib/*.ts` (totals, grouping, status, formatting), test-first.
 - **Sections:** one small module per section in `src/sections/*.ts`, each rendering from data with the `h()` helper. `src/app.ts` only composes the sections.
 - **Long prose:** keep it in HTML fragments, `src/content/<section>.html`, imported with `import intro from '../content/intro.html?raw'`. Only use trusted, author-written content this way, never user input.

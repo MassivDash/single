@@ -44,16 +44,18 @@ Then put the `NODE_BIN=` folder it prints first on `PATH` in every command. Behi
 
 Dependencies point inward: wiring → UI → logic. Never the other way.
 
-| Layer            | Where                                             | May use                    | Must not                                                                      |
-| ---------------- | ------------------------------------------------- | -------------------------- | ----------------------------------------------------------------------------- |
-| Pure logic       | `src/lib/*.ts` (except `dom.ts`)                  | other pure modules         | touch `document`, `window`, storage, network, time, randomness (pass them in) |
-| DOM helpers      | `src/lib/dom.ts` (`$` only)                       | DOM APIs                   | contain app logic                                                             |
-| Data             | `src/data/*.ts`                                   | types only                 | contain logic or DOM: typed, readonly content and numbers                     |
-| UI sections      | `src/sections/*.vue` (Vue single-file components) | data + logic               | contain business rules (call a reducer or function from `src/lib`)            |
-| App              | `src/App.vue`                                     | sections                   | do anything but compose sections and inject browser dependencies              |
-| Composition root | `src/main.ts`                                     | everything                 | contain logic. Wiring only, which is why it is excluded from coverage         |
-| Build logic      | `scripts/lib/*.ts`                                | Node built-ins, build deps | do file or process I/O (take a `read` function or a string)                   |
-| Build CLIs       | `scripts/*.ts`                                    | `scripts/lib`              | contain logic. I/O wiring only                                                |
+| Layer            | Where                                             | May use                    | Must not                                                                                             |
+| ---------------- | ------------------------------------------------- | -------------------------- | ---------------------------------------------------------------------------------------------------- |
+| Pure logic       | `src/lib/*.ts` (except `dom.ts`)                  | other pure modules         | touch `document`, `window`, storage, network, time, randomness (pass them in)                        |
+| DOM helpers      | `src/lib/dom.ts` (`$` only)                       | DOM APIs                   | contain app logic                                                                                    |
+| Data             | `src/data/*.ts`                                   | types only                 | contain logic or DOM: typed, readonly content and numbers                                            |
+| UI sections      | `src/sections/*.vue` (Vue single-file components) | data + logic               | contain business rules (call a reducer or function from `src/lib`)                                   |
+| App              | `src/App.vue`                                     | sections                   | do anything but compose sections and inject browser dependencies                                     |
+| Composition root | `src/main.ts`                                     | everything                 | contain logic. Wiring only, which is why it is excluded from coverage                                |
+| Build logic      | `scripts/lib/*.ts`                                | Node built-ins, build deps | do file or process I/O (take a `read` function or a string)                                          |
+| Build CLIs       | `scripts/*.ts`                                    | `scripts/lib`              | contain logic. I/O wiring only                                                                       |
+| Data sources     | `data/source/`                                    | (input files only)         | be imported by app code: only `npm run data` reads them (see **Data**)                               |
+| Datasets         | `scripts/datasets.ts`                             | `scripts/lib/data`         | contain logic beyond simple `keep` checks: aggregation goes in a tested `scripts/lib/data/` function |
 
 - One module, one reason to change. When a file does two things, split it.
 - State changes go through pure functions (`state, action → state`), like `counterReducer`. In components, use a `ref` holding a value from a reducer in `src/lib` (see `Counter.vue`); keep the rules in the reducer, not the component.
@@ -109,6 +111,7 @@ Review checklist:
 - **Performance and size:** does it grow the bundle? Is there work in a hot path, layout thrashing, or a listener leak?
 - **Accessibility:** semantic elements, labels, keyboard and focus, contrast, `aria-live` for dynamic content.
 - **Security:** `innerHTML` with untrusted data, `eval`, unescaped user input.
+- **Data:** does the file carry anything the report doesn't show (extra columns, raw rows, personal data)? Was the leak check done (rule: **Data → Safe**)? Is the generated data rebuilt with `npm run data`, not hand-edited?
 - **Single-file constraint:** no external URLs, no `public/` files, above-the-fold markup in `index.html` so it gets critical CSS.
 
 Claude Code users can run this step with `/pre-commit-review`.
@@ -126,6 +129,76 @@ Users attach images (photos, screenshots, logos, charts) and they must end up in
 5. **Not as a CSS background.** The critical CSS and the full sheet would each carry a copy, and the dist gate warns about any image inlined twice. Not inside `?raw` HTML fragments either: those aren't processed, so the image would never be inlined.
 
 The gate (`npm run verify`) reports every inlined image. It warns when one image is over `budget.maxImageBytes` (300 kB inlined) or all images together are over `budget.imageBytes` (1 MB). That's allowed when the report needs the images, but compress harder first: a smaller file opens faster and travels better by email.
+
+## Data
+
+Reports usually run on an Excel workbook, a CSV export or a JSON file. Treat that file as **input, never as something you ship**. Anything bundled into the HTML can be read by whoever receives it ("view source"), even if the page never shows it: hidden columns, other sheets, the rows behind a chart. So the rule is: **only what the report shows goes into the file, and every value is checked on the way in.**
+
+### Workflow
+
+1. **Save the source file to `data/source/`** with a descriptive kebab-case name (`q3-sales.xlsx`). Supported: `.xlsx` (old `.xls`: open it in Excel and save as `.xlsx`), `.csv` (comma, semicolon or tab; ask for "CSV UTF-8" if accents come out garbled) and `.json`. `data/source/` is git-ignored because source files often hold more than the report needs (personal data, other teams' numbers). Commit them only if the requester says so (remove the line from `.gitignore`).
+2. **Look before you choose.** Open the file and list its sheets, header row and columns. Ask the requester which columns the report needs if it isn't obvious. Never take "all columns".
+3. **Define the dataset in `scripts/datasets.ts`.** Name only the columns the report needs, each with a converter that says what it must contain:
+
+   ```ts
+   import { date, number, oneOf, optional, percent, text } from './lib/data/columns.ts';
+   import { type DatasetJob, defineDataset } from './lib/data/dataset.ts';
+
+   export const q3Sales = defineDataset({
+     name: 'q3-sales', // → src/data/q3-sales.generated.json
+     source: 'data/source/q3-sales.xlsx',
+     sheet: 'Q3', // name or number; default: the first sheet
+     headerRow: 2, // row 1 is a title in this workbook
+     columns: {
+       region: text('Region'),
+       month: date('Month'), // date cells, Excel serial numbers or YYYY-MM-DD → "2026-07-01"
+       revenue: number('Revenue (EUR)', { decimals: 0 }), // round to what the report shows
+       margin: percent('Margin', { decimals: 3 }), // 15% → 0.15
+       status: oneOf('Status', ['on track', 'at risk', 'late']),
+       budget: optional(number('Budget')), // empty cells → null instead of an error
+     },
+     keep: (cell) => cell('Region') !== 'Total', // drop totals/notes rows on their raw cells
+   });
+
+   export const datasets: readonly DatasetJob[] = [q3Sales];
+   ```
+
+   - Text cells with decimal commas: `number('Umsatz', { decimal: ',' })`. A cell that doesn't match (`"12.5k"`, `"n/a"`, `"1,5"` when `.` is the decimal) fails the import instead of being guessed.
+   - JSON: `path: 'data.items'` points at the array of records; nested fields are dotted columns (`text('owner.name')`).
+   - **Aggregate before shipping** when the report shows totals, not rows: `shape: (rows) => totalsByRegion(rows)`. Put that function in `scripts/lib/data/` with a test (rule 1), not inline.
+4. **Run `npm run data`.** It reads only the named columns, checks every cell and writes `src/data/<name>.generated.json`. It fails with every bad cell by row and column, and writes nothing for that dataset. Fix the definition (or ask the requester about the data), never the generated file. Its summary lists the columns **left out**: read it, and make sure everything sensitive is in that list.
+5. **Type it in a data module**, `src/data/q3-sales.ts`, so the rest of the code gets exact types:
+
+   ```ts
+   import type { q3Sales as dataset } from '../../scripts/datasets.ts';
+   import type { DataOf } from '../../scripts/lib/data/dataset.ts';
+   import rows from './q3-sales.generated.json';
+
+   /** Validated by `npm run data` against the columns in scripts/datasets.ts. */
+   export const q3Sales = rows as DataOf<typeof dataset>;
+   ```
+
+   Commit the generated JSON with its data module: the build needs it, and a new spreadsheet is just `npm run data` again. Never edit a `*.generated.json` by hand.
+6. **Use it** from `src/lib` (calculations, tested) and `src/sections` (rendering). Render values as `{{ row.region }}`, which Vue escapes. Never use `v-html` with data: a cell can contain `<script>`.
+
+### Safe
+
+- **Minimum data.** No names, emails, phone numbers, salaries or IDs unless the report is about them; prefer aggregates. When personal data must be in, tell the requester which fields are inside the file.
+- **Check the file, not just the page.** Before delivering, search `dist/index.html` for a few values that must not be shared (an email address from the source, a column you left out). They must not be found.
+- **Say where the numbers came from** in the report (source file, date of the export) so readers can trust them.
+
+### Small
+
+Emailed files aren't compressed on the way, so raw size counts. Round to the precision the report shows; drop fields nothing renders; aggregate thousands of rows into what the chart needs. For a table the reader must browse, show it a page at a time rather than rendering everything at once. Big data only makes warnings, never failures (see **Size** in rule 3), but every kilobyte should be there for a reason.
+
+## Nothing unused ships
+
+The build already strips Tailwind classes, CSS variables and element styles nothing uses, and tree-shakes JavaScript nobody imports. The rest is your job:
+
+- **Data:** only the named columns (above).
+- **Code:** delete the demo (see **Demo code**), dead code and unused dependencies (rule 3). An unused import still costs bytes if it has side effects.
+- **Images:** delete files in `src/assets/` that nothing references, and compress the rest (see **Images**).
+- **Check:** `npm run verify` prints the size of the file, the code and the images. If a number jumps, find out why before committing.
 
 ## Never
 
