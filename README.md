@@ -53,7 +53,7 @@ Working on this repo, as an agent or a human? Read [AGENTS.md](AGENTS.md) first:
 | Bundle          | Vite 8 → `scripts/lib/single-file.ts` inlines everything into one file |
 | Critical CSS    | beasties picks rules used by the static shell → `<style>` in `<head>`  |
 | Lint and format | Biome                                                                  |
-| Unit tests      | Vitest + happy-dom, coverage ≥ 80% enforced                            |
+| Unit tests      | Vitest + happy-dom, coverage ≥ 80% per file enforced                   |
 | Duplication     | jscpd (`.jscpd.json`), any clone fails the check                       |
 | Build gate      | `scripts/check-dist.ts`: single file, no external refs, size budgets   |
 | Git hooks       | simple-git-hooks: pre-commit = `check`, pre-push = `verify`            |
@@ -101,14 +101,15 @@ Skip hooks in an emergency with `SKIP_SIMPLE_GIT_HOOKS=1 git commit ...`.
 - The end-of-body sheet is the **full** sheet on purpose. Splitting one `@layer` across two sheets changes rule order inside it (`p-4` could beat `md:p-8`). The duplicate costs about 150 B gzipped.
 - beasties' own "remaining CSS" output drops rules nested in `@layer`/`@media` (all of Tailwind v4), so `scripts/lib/critical.ts` does the split itself and is unit-tested.
 - `CRITICAL=0 npm run build` turns the split off and puts all CSS in `<head>`.
+- **Only used CSS ships.** Tailwind generates only the utilities you use. The build then drops its reset rules for HTML elements that appear nowhere in the shipped HTML or JS (tables, forms, `<abbr>`…), and internal CSS variables that nothing reads (`scripts/lib/purge.ts`). Unparseable selectors are always kept.
 
 ## Budgets
 
-In `package.json` → `budget`. The default gzip budget is 14 kB: a page that size fits in the first TCP round trip (initial congestion window of 10 packets). The gate fails the push when a budget is exceeded, an external resource sneaks in, a classic `<script>` blocks rendering in `<head>`, or `dist/` holds more than one file.
+In `package.json` → `budget`. Critical CSS (the `<head>` part) may be up to 16 kB uncompressed: Tailwind's fixed base is about 6.5 kB of any styled page. The default gzip budget for the whole file is 14 kB: a page that size fits in the first TCP round trip (initial congestion window of 10 packets). The gate fails the push when a budget is exceeded, an external resource sneaks in, a classic `<script>` blocks rendering in `<head>`, or `dist/` holds more than one file.
 
 ## Conventions
 
-- Logic goes in pure functions (`src/lib/*`, `scripts/lib/*`) with `*.test.ts` next to them; DOM code (`src/app.ts`) and CLIs (`scripts/*.ts`) stay thin. Full layering rules are in [AGENTS.md](AGENTS.md).
+- Logic goes in pure functions (`src/lib/*`, `scripts/lib/*`) with `*.test.ts` next to them; content goes in `src/data/*`; UI is one small module per section in `src/sections/*`; `src/app.ts` and the CLIs (`scripts/*.ts`) only wire things together. Full layering rules are in [AGENTS.md](AGENTS.md).
 - Imports use explicit `.ts` extensions (`erasableSyntaxOnly`: the build scripts run directly on Node with type stripping, no compiler step).
 - Images and fonts you `import` are inlined as `data:` URIs. Keep them small; they count against the budget.
 - No `public/` folder: anything there would be a second file.

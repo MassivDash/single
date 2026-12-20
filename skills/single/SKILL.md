@@ -56,7 +56,7 @@ Read `AGENTS.md` and `README.md` in full before writing code. Its workflow is no
 
 ## 4. Building a report with Single
 
-- **Remove the example app first:** the counter in `src/app.ts`, `src/lib/counter.ts` and their tests. Demo code is dead code (YAGNI).
+- **Remove the example app first.** Demo code is dead code (YAGNI). Delete, with their tests: `src/lib/counter.ts`, `src/lib/page-stats.ts`, `src/sections/counter.ts`, `src/sections/stats.ts`, `src/sections/links.ts` and `src/data/links.ts`. Replace the Single hero in `index.html` (logo, title, badges, footer) with the report's own header. Keep `src/lib/dom.ts` (the `h()` helper) and `src/sections/ui.ts` (shared card styles), then rewrite `src/app.ts` to compose your sections.
 - **Above the fold goes in `index.html`:** title, subtitle, date, key summary. It paints instantly from the critical CSS, with no JS needed.
 - **Data:** typed modules in `src/data/*.ts` (e.g. `export const milestones: readonly Milestone[] = [...]`). Numbers live in one place, never repeated in prose.
 - **Logic:** pure functions in `src/lib/*.ts` (totals, grouping, status, formatting), test-first.

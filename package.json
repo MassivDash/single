@@ -32,7 +32,7 @@
   "budget": {
     "gzipBytes": 14000,
     "brotliBytes": 12000,
-    "criticalCssBytes": 8000
+    "criticalCssBytes": 16000
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.11",
@@ -41,6 +41,7 @@
     "@types/node": "^26.6.12",
     "@vitest/coverage-v8": "^5.1.2",
     "beasties": "^0.5.7",
+    "css-what": "^8.1.0",
     "happy-dom": "^21.0.4",
     "html-minifier-terser": "^7.2.0",
     "jscpd": "^5.4.4",

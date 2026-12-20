@@ -7,22 +7,8 @@
  * critical + deferred is exactly the full sheet (no lost rules, no duplicated declarations),
  * with @layer / @media nesting and source order preserved in both halves.
  */
-import postcss, {
-  type AtRule,
-  type ChildNode,
-  type Container,
-  type Node,
-  type Root,
-  type Rule,
-} from 'postcss';
-
-function* ancestors(node: ChildNode): Generator<AtRule | Rule> {
-  for (let p: Node | undefined = node.parent; p; p = p.parent) {
-    if (p.type === 'atrule') yield p as AtRule;
-    else if (p.type === 'rule') yield p as Rule;
-    else return;
-  }
-}
+import postcss, { type AtRule, type ChildNode, type Container, type Root } from 'postcss';
+import { ancestors, compact, insideKeyframes, pruneEmpty } from './css.ts';
 
 const chainOf = (node: ChildNode): string =>
   [...ancestors(node)]
@@ -46,9 +32,6 @@ const unitKey = (n: AtRule): string =>
   n.name === 'keyframes'
     ? `${chainOf(n)}|@keyframes ${n.params}`
     : `${chainOf(n)}|@${n.name} ${n.params}{${n.nodes ? declsOf(n) : ';'}}`;
-
-const insideKeyframes = (n: ChildNode): boolean =>
-  [...ancestors(n)].some((p) => p.type === 'atrule' && p.name === 'keyframes');
 
 function oracle(critical: string): (n: ChildNode) => boolean | undefined {
   const selectors = new Set<string>();
@@ -84,20 +67,8 @@ function keepOnly(root: Root, keep: (n: ChildNode) => boolean | undefined, want:
       for (const c of [...n.nodes]) if (c.type === 'decl') c.remove();
     } else n.remove();
   });
-  // Remove containers emptied above, innermost first.
-  for (let changed = true; changed; ) {
-    changed = false;
-    root.walk((n) => {
-      if ((n.type === 'atrule' || n.type === 'rule') && n.nodes?.length === 0) {
-        n.remove();
-        changed = true;
-      }
-    });
-  }
-  return root
-    .toString()
-    .replace(/\s*\n\s*/g, '')
-    .trim();
+  pruneEmpty(root);
+  return compact(root);
 }
 
 export function splitCss(

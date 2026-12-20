@@ -29,8 +29,8 @@ export default defineConfig({
       // Entry points are wiring only (no logic) and are exercised by `npm run build`.
       exclude: ['**/*.test.ts', 'src/main.ts'],
       reporter: ['text-summary', 'text', 'html'],
-      // Project rule: coverage must stay at or above 80%. Raise, never lower.
-      thresholds: { lines: 80, functions: 80, branches: 80, statements: 80 },
+      // Project rule: every file must stay at or above 80%. Raise, never lower.
+      thresholds: { perFile: true, lines: 80, functions: 80, branches: 80, statements: 80 },
     },
   },
 });

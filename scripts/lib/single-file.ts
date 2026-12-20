@@ -8,11 +8,15 @@
  *    beat `md:p-8`). The duplicate costs ~150 B gzipped; a wrong cascade costs a bug.
  * 3. JS bundle -> inline <script type="module"> at the end of <body>.
  * 4. Minify the HTML.
+ *
+ * Before any of that, CSS for elements that appear nowhere in the HTML or JS, and variables
+ * nothing reads, are dropped (see purge.ts), so the file only carries styles the page can use.
  */
 import Beasties from 'beasties';
 import { minify } from 'html-minifier-terser';
 import { splitCss } from './critical.ts';
 import { escapeTag, inlineAssets, insertBeforeBodyEnd, type ReadAsset } from './inline.ts';
+import { purgeUnusedElements, purgeUnusedVariables, usedTokens } from './purge.ts';
 
 export interface SingleFileOptions {
   /** Split critical CSS into <head>. When false, all CSS goes in <head>. */
@@ -71,8 +75,17 @@ export async function toSingleFile(
   read: ReadAsset,
   { critical }: SingleFileOptions,
 ): Promise<string> {
-  const css = critical ? await splitCriticalCss(html, read) : html;
-  return minify(inlineAssets(css, read), {
+  const scripts = [...html.matchAll(/<script\b[^>]*\bsrc=["']?([^"'\s>]+)/gi)].map((m) =>
+    read(m[1] ?? ''),
+  );
+  const used = usedTokens(html, ...scripts);
+  const readPurged: ReadAsset = (href) =>
+    href.endsWith('.css')
+      ? purgeUnusedVariables(purgeUnusedElements(read(href), used), html, ...scripts)
+      : read(href);
+
+  const css = critical ? await splitCriticalCss(html, readPurged) : html;
+  return minify(inlineAssets(css, readPurged), {
     collapseWhitespace: true,
     removeComments: true,
     removeRedundantAttributes: true,

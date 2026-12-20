@@ -43,7 +43,9 @@ Dependencies point inward: wiring → UI → logic. Never the other way.
 | ---------------- | -------------------------------- | -------------------------- | ----------------------------------------------------------------------------- |
 | Pure logic       | `src/lib/*.ts` (except `dom.ts`) | other pure modules         | touch `document`, `window`, storage, network, time, randomness (pass them in) |
 | DOM helpers      | `src/lib/dom.ts`                 | DOM APIs                   | contain app logic                                                             |
-| UI               | `src/app.ts`, future `src/ui/*`  | logic + DOM helpers        | contain business rules (call a reducer or function from `src/lib`)            |
+| Data             | `src/data/*.ts`                  | types only                 | contain logic or DOM: typed, readonly content and numbers                     |
+| UI sections      | `src/sections/*.ts`              | data + logic + DOM helpers | contain business rules (call a reducer or function from `src/lib`)            |
+| App              | `src/app.ts`                     | sections                   | do anything but compose sections and inject browser dependencies              |
 | Composition root | `src/main.ts`                    | everything                 | contain logic. Wiring only, which is why it is excluded from coverage         |
 | Build logic      | `scripts/lib/*.ts`               | Node built-ins, build deps | do file or process I/O (take a `read` function or a string)                   |
 | Build CLIs       | `scripts/*.ts`                   | `scripts/lib`              | contain logic. I/O wiring only                                                |
@@ -65,7 +67,7 @@ Build what the current task needs, nothing for "later".
 
 ## Rule 4: Coverage ≥ 80%
 
-- Enforced by Vitest thresholds in `vite.config.ts` (lines, functions, branches, statements ≥ 80%). `npm run test` fails below that, and so does the pre-commit hook.
+- Enforced by Vitest thresholds in `vite.config.ts`: lines, functions, branches and statements ≥ 80% **in every file**, not just on average. `npm run test` fails below that, and so does the pre-commit hook.
 - **Never** lower a threshold or add an exclusion to make the numbers pass. If coverage drops, write the missing test.
 - Exclusions are only for entry points that contain no logic: `src/main.ts` and the `scripts/*.ts` CLIs (coverage measures `src/` and `scripts/lib/`). If an entry point grows a branch, move that logic into a tested module.
 - Coverage is a floor, not a goal. 100% with weak assertions is worse than 85% with sharp ones. Cover the edge cases (empty, boundary, error).
@@ -75,7 +77,7 @@ Build what the current task needs, nothing for "later".
 - Enforced by jscpd (`npm run dupes`, config in `.jscpd.json`): any clone of 40+ tokens in `src/`, `scripts/` or `index.html` fails the check.
 - Fix a clone by extracting a well-named function or constant. Never by tweaking code until the detector stops noticing.
 - Tests are excluded from the detector, but keep them DRY too: use small helpers like `page()` and `read()` in the existing tests.
-- Repeated Tailwind class strings belong in one constant (see `btn` in `src/app.ts`) or one component function.
+- Repeated Tailwind class strings belong in one constant (shared ones in `src/sections/ui.ts`) or one component function. Repeated classes in static `index.html` markup become one `@utility` in `src/styles.css` (see `badge`).
 - Duplication rule vs YAGNI: extract once code is _actually_ repeated (rule 5), never in anticipation (rule 3).
 
 ## Rule 6: Pre-commit review by a hard-to-please senior engineering manager

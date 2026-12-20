@@ -9,28 +9,20 @@ describe('mountApp', () => {
     root = document.querySelector<HTMLElement>('#app') ?? document.body;
   });
 
-  const buttons = () => [...root.querySelectorAll('button')];
-  const count = () => root.querySelector('output')?.textContent;
-
-  it('renders the initial count with decrement disabled', () => {
-    mountApp(root);
-    expect(count()).toBe('0');
-    expect(buttons()[0]?.disabled).toBe(true);
+  it('composes the counter, stats and links sections', () => {
+    mountApp(root, { countRequests: () => 0 });
+    expect(root.querySelector('output')?.textContent).toBe('0');
+    expect([...root.querySelectorAll('dd')].map((d) => d.textContent)).toEqual(['1', '0']);
+    expect(root.querySelectorAll('a').length).toBeGreaterThan(0);
   });
 
-  it('updates the DOM on click', () => {
+  it('measures requests with the browser Performance API by default', () => {
     mountApp(root);
-    buttons()[1]?.click();
-    buttons()[1]?.click();
-    expect(count()).toBe('2');
-    buttons()[0]?.click();
-    expect(count()).toBe('1');
-    buttons()[2]?.click();
-    expect(count()).toBe('0');
+    expect(root.querySelectorAll('dd')[1]?.textContent).toMatch(/^\d+$/);
   });
 
   it('unmounts cleanly', () => {
-    const unmount = mountApp(root);
+    const unmount = mountApp(root, { countRequests: () => 0 });
     unmount();
     expect(root.childElementCount).toBe(0);
   });

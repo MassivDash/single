@@ -1,51 +1,32 @@
-import { type CounterState, counterReducer, initialCounter } from './lib/counter.ts';
+import { docLinks } from './data/links.ts';
 import { h } from './lib/dom.ts';
+import { countNetworkRequests } from './lib/page-stats.ts';
+import { counterSection } from './sections/counter.ts';
+import { linksSection } from './sections/links.ts';
+import { statsSection } from './sections/stats.ts';
 
-const btn =
-  'rounded-lg bg-indigo-600 px-4 py-2 font-medium text-white hover:bg-indigo-500 ' +
-  'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 ' +
-  'disabled:cursor-not-allowed disabled:opacity-40';
+export interface AppDeps {
+  countRequests: () => number;
+}
 
-export function mountApp(root: HTMLElement, initial: CounterState = initialCounter): () => void {
-  let state = initial;
-  const value = h('output', { class: 'text-5xl font-bold tabular-nums', 'aria-label': 'count' });
-  const dec = h(
-    'button',
-    { type: 'button', class: btn, onclick: () => dispatch('decrement') },
-    '−',
+const browserDeps: AppDeps = {
+  countRequests: () => countNetworkRequests(performance.getEntriesByType('resource')),
+};
+
+/** Composes the sections; holds no logic of its own. */
+export function mountApp(root: HTMLElement, deps: AppDeps = browserDeps): () => void {
+  root.replaceChildren(
+    h(
+      'div',
+      { class: 'grid gap-6' },
+      h(
+        'div',
+        { class: 'grid gap-6 sm:grid-cols-2' },
+        counterSection(),
+        statsSection(deps.countRequests()),
+      ),
+      linksSection(docLinks),
+    ),
   );
-  const inc = h(
-    'button',
-    { type: 'button', class: btn, onclick: () => dispatch('increment') },
-    '+',
-  );
-  const reset = h(
-    'button',
-    { type: 'button', class: 'text-sm underline', onclick: () => dispatch('reset') },
-    'Reset',
-  );
-
-  function render(): void {
-    value.textContent = String(state.count);
-    dec.disabled = state.count <= state.min;
-    inc.disabled = state.count >= state.max;
-  }
-
-  function dispatch(type: 'increment' | 'decrement' | 'reset'): void {
-    state = counterReducer(state, { type });
-    render();
-  }
-
-  const card = h(
-    'div',
-    { class: 'flex items-center gap-4 rounded-2xl bg-white p-6 shadow-sm dark:bg-slate-900' },
-    dec,
-    value,
-    inc,
-    reset,
-  );
-  root.replaceChildren(card);
-  render();
-
   return () => root.replaceChildren();
 }

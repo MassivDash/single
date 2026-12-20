@@ -3,6 +3,8 @@ import { toSingleFile } from './single-file.ts';
 
 const files: Record<string, string> = {
   '/assets/app.css': '@layer u{.shell{color:red}.late{color:blue}}',
+  '/assets/reset.css':
+    ':root{--dead:1;--live:2}@layer base{table{border-collapse:collapse}p,sub{margin:var(--live)}button{font:inherit}}',
   '/assets/app.js': 'document.body.dataset.ok="1"',
 };
 const read = (href: string): string => {
@@ -49,5 +51,16 @@ describe('toSingleFile', () => {
         critical: true,
       }),
     ).rejects.toThrow('No </head>');
+  });
+
+  it('drops CSS for absent elements and variables nothing reads', async () => {
+    const html = viteHtml.replace('/assets/app.css', '/assets/reset.css');
+    const withButton: Record<string, string> = { ...files, '/assets/app.js': "h('button')" };
+    const out = await toSingleFile(html, (href) => withButton[href] ?? read(href), {
+      critical: false,
+    });
+    expect(out).toContain(
+      '<style>:root{--live:2}@layer base{p{margin:var(--live)}button{font:inherit}}</style>',
+    );
   });
 });
