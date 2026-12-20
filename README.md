@@ -34,6 +34,14 @@ You don't need to know any of the tooling below.
 
 For the next revision, just ask for the change. The agent works on the relevant small file, not the whole report.
 
+**Make it automatic:** install the `single` agent skill for Claude Code, Antigravity or Codex, and the agent will start every new HTML report from this template by itself:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/MassivDash/single/main/skills/install.sh | bash
+```
+
+See [skills/README.md](skills/README.md) for details. To start a project by hand instead, click **Use this template** on GitHub, or run `gh repo create my-report --template MassivDash/single --private --clone`.
+
 ## Under the hood
 
 Working on this repo, as an agent or a human? Read [AGENTS.md](AGENTS.md) first: its workflow is mandatory.

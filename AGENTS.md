@@ -108,6 +108,7 @@ Claude Code users can run this step with `/pre-commit-review`.
 ## Never
 
 - Bypass hooks (`--no-verify`, `SKIP_SIMPLE_GIT_HOOKS=1`) or weaken a gate (thresholds, budgets, jscpd settings, lint rules) to get a change through.
+  The one exception is the size budget: if real content legitimately needs more, raise it only with the requester's explicit OK, and say why in the commit message.
 - Disable a lint rule inline without a comment explaining why.
 - Add files to `public/` or load anything from a URL: the output must stay one file.
 - Commit generated output (`dist/`, `.build/`, `coverage/`).
