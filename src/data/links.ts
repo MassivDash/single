@@ -14,7 +14,7 @@ export const docLinks: readonly DocLink[] = [
   },
   {
     title: 'How it builds',
-    description: 'Critical CSS, inlining into one file, and the 14 kB budget.',
+    description: 'Critical CSS, inlining into one file, and the size budget.',
     href: `${REPO}#under-the-hood`,
   },
   {

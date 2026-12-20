@@ -1,4 +1,4 @@
-# Single
+# Single: React template
 
 **Keep the source in many small files. Ship one HTML file.**
 
@@ -21,7 +21,7 @@ Single is the answer to that.
 - **Small files in, one file out.** The source is split into small, focused files: content, components, logic, styles. An agent edits only the part a change touches, so a fix costs what the fix is worth. One command (`npm run build`) still produces exactly the deliverable people expect: `dist/index.html`, one file that opens offline and makes no network requests.
 - **Engineering discipline built in.** [AGENTS.md](AGENTS.md) gives every AI agent working here a professional workflow: test-driven development, separation of concerns, YAGNI, at least 80% test coverage, no copy-paste, and a strict code review before every commit. Git hooks enforce the checkable parts, so the agent cannot skip them.
 - **Every iteration is safe to make.** Each change is a reviewed, tested commit. You can see what changed, and you can undo it.
-- **Fast by default.** Critical CSS, minification and a size budget (14 kB gzipped) keep the delivered file light enough to open instantly.
+- **Fast by default.** Critical CSS, minification and a size budget (80 kB gzipped, React itself is about 70 kB gzipped) keep the delivered file light enough to open instantly.
 
 ## Templates
 
@@ -65,6 +65,7 @@ Working on this repo, as an agent or a human? Read [AGENTS.md](AGENTS.md) first:
 | Concern         | Tool                                                                   |
 | --------------- | ---------------------------------------------------------------------- |
 | Types           | TypeScript 7 (`tsc --noEmit`, strictest flags)                         |
+| UI              | React 19, bundled into the file (no CDN)                               |
 | CSS             | Tailwind CSS v4 (scans only `index.html` + `src/`)                     |
 | Bundle          | Vite 8 → `scripts/lib/single-file.ts` inlines everything into one file |
 | Critical CSS    | beasties picks rules used by the static shell → `<style>` in `<head>`  |
@@ -125,7 +126,7 @@ Attach images and they end up inside the one file. Put them in `src/assets/`, th
 
 ## Budgets
 
-In `package.json` → `budget`. Critical CSS (the `<head>` part) may be up to 16 kB uncompressed: Tailwind's fixed base is about 6.5 kB of any styled page. Images have their own budgets: 300 kB per image and 1 MB in total (inlined size), so a photo doesn't eat the code budget. The default gzip budget for the code (HTML, CSS, JS) is 14 kB: a page that size fits in the first TCP round trip (initial congestion window of 10 packets). The gate fails the push when a budget is exceeded, an external resource sneaks in, a classic `<script>` blocks rendering in `<head>`, or `dist/` holds more than one file.
+In `package.json` → `budget`. Critical CSS (the `<head>` part) may be up to 16 kB uncompressed: Tailwind's fixed base is about 6.5 kB of any styled page. Images have their own budgets: 300 kB per image and 1 MB in total (inlined size), so a photo doesn't eat the code budget. The gzip budget for the code (HTML, CSS, JS) is 80 kB on this template, because React itself is about 70 kB gzipped. (The vanilla template keeps 14 kB, which fits in the first TCP round trip.) The gate fails the push when a budget is exceeded, an external resource sneaks in, a classic `<script>` blocks rendering in `<head>`, or `dist/` holds more than one file.
 
 ## Conventions
 

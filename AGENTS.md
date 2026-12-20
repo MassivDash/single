@@ -4,7 +4,7 @@ These rules are for any agent (or human) working in this repo. Follow them for e
 
 ## What this project is
 
-**Single** (by spaceout.pl): a template for reports, documents and workflows that non-technical people request from AI agents and share as **one self-contained HTML file** (`dist/index.html`): no external CSS, JS, fonts or images. The point is that the _source_ stays in small, focused files, so each revision touches only what it needs. Never hand-edit or regenerate `dist/index.html`; change the source and rebuild. See "Why Single exists" in `README.md`. Stack: TypeScript 7 (strict), Tailwind v4, Vite 8, Vitest + happy-dom, Biome, jscpd. Read `README.md` for how the build works.
+**Single** (by spaceout.pl): a template for reports, documents and workflows that non-technical people request from AI agents and share as **one self-contained HTML file** (`dist/index.html`): no external CSS, JS, fonts or images. The point is that the _source_ stays in small, focused files, so each revision touches only what it needs. Never hand-edit or regenerate `dist/index.html`; change the source and rebuild. See "Why Single exists" in `README.md`. Stack: React 19 (bundled into the file, no CDN), TypeScript 7 (strict), Tailwind v4, Vite 8, Vitest + happy-dom, Biome, jscpd. Read `README.md` for how the build works.
 
 | Command              | Use                                                                        |
 | -------------------- | -------------------------------------------------------------------------- |
@@ -31,7 +31,7 @@ Node 24 is required (`.nvmrc`). Run `nvm use` first.
 - No production code without a failing test that requires it. Bug fix = first a test that reproduces the bug.
 - Test behaviour through the public API, not implementation details. A refactor should not break tests.
 - Tests live next to the code: `foo.ts` → `foo.test.ts`.
-- Pure logic is tested with plain unit tests. DOM code is tested in happy-dom (see `src/app.test.ts`).
+- Pure logic is tested with plain unit tests. Components are tested with React Testing Library in happy-dom (see `src/App.test.tsx`).
 - Each test checks one behaviour, and its name says which (`'clamps at min and max'`, not `'works'`).
 - No snapshot tests for logic; assert the exact value.
 
@@ -39,19 +39,19 @@ Node 24 is required (`.nvmrc`). Run `nvm use` first.
 
 Dependencies point inward: wiring → UI → logic. Never the other way.
 
-| Layer            | Where                            | May use                    | Must not                                                                      |
-| ---------------- | -------------------------------- | -------------------------- | ----------------------------------------------------------------------------- |
-| Pure logic       | `src/lib/*.ts` (except `dom.ts`) | other pure modules         | touch `document`, `window`, storage, network, time, randomness (pass them in) |
-| DOM helpers      | `src/lib/dom.ts`                 | DOM APIs                   | contain app logic                                                             |
-| Data             | `src/data/*.ts`                  | types only                 | contain logic or DOM: typed, readonly content and numbers                     |
-| UI sections      | `src/sections/*.ts`              | data + logic + DOM helpers | contain business rules (call a reducer or function from `src/lib`)            |
-| App              | `src/app.ts`                     | sections                   | do anything but compose sections and inject browser dependencies              |
-| Composition root | `src/main.ts`                    | everything                 | contain logic. Wiring only, which is why it is excluded from coverage         |
-| Build logic      | `scripts/lib/*.ts`               | Node built-ins, build deps | do file or process I/O (take a `read` function or a string)                   |
-| Build CLIs       | `scripts/*.ts`                   | `scripts/lib`              | contain logic. I/O wiring only                                                |
+| Layer            | Where                                   | May use                    | Must not                                                                      |
+| ---------------- | --------------------------------------- | -------------------------- | ----------------------------------------------------------------------------- |
+| Pure logic       | `src/lib/*.ts` (except `dom.ts`)        | other pure modules         | touch `document`, `window`, storage, network, time, randomness (pass them in) |
+| DOM helpers      | `src/lib/dom.ts` (`$` only)             | DOM APIs                   | contain app logic                                                             |
+| Data             | `src/data/*.ts`                         | types only                 | contain logic or DOM: typed, readonly content and numbers                     |
+| UI sections      | `src/sections/*.tsx` (React components) | data + logic               | contain business rules (call a reducer or function from `src/lib`)            |
+| App              | `src/App.tsx`                           | sections                   | do anything but compose sections and inject browser dependencies              |
+| Composition root | `src/main.tsx`                          | everything                 | contain logic. Wiring only, which is why it is excluded from coverage         |
+| Build logic      | `scripts/lib/*.ts`                      | Node built-ins, build deps | do file or process I/O (take a `read` function or a string)                   |
+| Build CLIs       | `scripts/*.ts`                          | `scripts/lib`              | contain logic. I/O wiring only                                                |
 
 - One module, one reason to change. When a file does two things, split it.
-- State changes go through pure functions (`state, action → state`), like `counterReducer`.
+- State changes go through pure functions (`state, action → state`), like `counterReducer`. In components, use `useReducer` with a reducer from `src/lib` (see `Counter.tsx`); keep the rules in the reducer, not the component.
 - Side effects (DOM, timers, `fetch`, `localStorage`) live at the edges and are injected, so the core stays testable.
 
 ## Rule 3: You aren't gonna need it (YAGNI)
@@ -63,13 +63,13 @@ Build what the current task needs, nothing for "later".
 - No abstraction before the third real use (rule of three). Two similar call sites can stay similar.
 - No speculative generality: no plugin systems, base classes, factories or interfaces with one implementation.
 - No dead code, commented-out code or TODO stubs. Delete it; git remembers.
-- The budget is real: 14 kB gzipped for the code (HTML, CSS, JS), plus separate image budgets (`package.json` → `budget`). Every byte must earn its place.
+- The budget is real: 80 kB gzipped for the code (React itself is about 70 kB gzipped) (HTML, CSS, JS), plus separate image budgets (`package.json` → `budget`). Every byte must earn its place.
 
 ## Rule 4: Coverage ≥ 80%
 
 - Enforced by Vitest thresholds in `vite.config.ts`: lines, functions, branches and statements ≥ 80% **in every file**, not just on average. `npm run test` fails below that, and so does the pre-commit hook.
 - **Never** lower a threshold or add an exclusion to make the numbers pass. If coverage drops, write the missing test.
-- Exclusions are only for entry points that contain no logic: `src/main.ts` and the `scripts/*.ts` CLIs (coverage measures `src/` and `scripts/lib/`). If an entry point grows a branch, move that logic into a tested module.
+- Exclusions are only for entry points that contain no logic: `src/main.tsx` and the `scripts/*.ts` CLIs (coverage measures `src/` and `scripts/lib/`). If an entry point grows a branch, move that logic into a tested module.
 - Coverage is a floor, not a goal. 100% with weak assertions is worse than 85% with sharp ones. Cover the edge cases (empty, boundary, error).
 
 ## Rule 5: No duplication
@@ -115,7 +115,7 @@ Users attach images (photos, screenshots, logos, charts) and they must end up in
 2. **Compress it first.** Base64 adds about 33%, and gzip can't shrink images. Use WebP for photos and screenshots (quality ~80, at most ~1600 px wide), SVG for logos and diagrams, and PNG only when WebP isn't an option. Use whatever converter is installed (`cwebp`, `magick`, `ffmpeg`, `npx sharp-cli`). If none is, tell the user instead of shipping the original.
 3. **Reference it** so the build can inline it:
    - Above the fold, in `index.html`: `<img src="./src/assets/q3-team-photo.webp" alt="…" width="800" height="450">`
-   - In code: `import teamPhoto from '../assets/q3-team-photo.webp';` then `h('img', { src: teamPhoto, alt: '…', width: 800, height: 450 })`
+   - In code: `import teamPhoto from '../assets/q3-team-photo.webp';` then `<img src={teamPhoto} alt="…" width={800} height={450} />`
 4. **Always add `alt` text** (empty `alt=""` only for pure decoration) and `width`/`height` so nothing jumps while loading.
 5. **Not as a CSS background.** The critical CSS and the full sheet would each carry a copy, and the dist gate fails on any image inlined twice. Not inside `?raw` HTML fragments either: those aren't processed, so the image would never be inlined.
 
@@ -133,9 +133,9 @@ The gate (`npm run verify`) reports every inlined image. It fails when one image
 
 The template ships a small demo (the Single welcome page). When this becomes a real project, delete it before building anything:
 
-- **Delete, with their tests:** `src/lib/counter.ts`, `src/lib/page-stats.ts`, `src/sections/counter.ts`, `src/sections/stats.ts`, `src/sections/links.ts`, `src/data/links.ts`.
-- **Replace:** the Single hero in `index.html` (logo, title, badges, footer) with the project's own header, and `src/app.ts` with the composition of your own sections.
-- **Keep:** `src/lib/dom.ts` (the `$` and `h()` helpers) and `src/sections/ui.ts` (shared card styles).
+- **Delete, with their tests:** `src/lib/counter.ts`, `src/lib/page-stats.ts`, `src/sections/Counter.tsx`, `src/sections/Stats.tsx`, `src/sections/Links.tsx`, `src/data/links.ts`.
+- **Replace:** the Single hero in `index.html` (logo, title, badges, footer) with the project's own header, and `src/App.tsx` with the composition of your own sections.
+- **Keep:** `src/lib/dom.ts` (the `$` helper, used to find the mount point) and `src/sections/ui.ts` (shared card styles).
 
 ## Definition of done
 
