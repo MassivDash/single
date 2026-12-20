@@ -135,3 +135,7 @@ In `package.json` → `budget`. Critical CSS (the `<head>` part) may be up to 16
 - Imports use explicit `.ts` extensions (`erasableSyntaxOnly`: the build scripts run directly on Node with type stripping, no compiler step).
 - Images go in `src/assets/` and are inlined as base64 `data:` URIs: see [Images](#images).
 - No `public/` folder: anything there would be a second file.
+
+## License
+
+[MIT](LICENSE)
