@@ -4,7 +4,7 @@ These rules are for any agent (or human) working in this repo. Follow them for e
 
 ## What this project is
 
-A starter that ships an app as **one self-contained HTML file** (`dist/index.html`): no external CSS, JS, fonts or images. Stack: TypeScript 7 (strict), Tailwind v4, Vite 8, Vitest + happy-dom, Biome, jscpd. Read `README.md` for how the build works.
+**Single** (by spaceout.pl): a template for reports, documents and workflows that non-technical people request from AI agents and share as **one self-contained HTML file** (`dist/index.html`): no external CSS, JS, fonts or images. The point is that the _source_ stays in small, focused files, so each revision touches only what it needs. Never hand-edit or regenerate `dist/index.html`; change the source and rebuild. See "Why Single exists" in `README.md`. Stack: TypeScript 7 (strict), Tailwind v4, Vite 8, Vitest + happy-dom, Biome, jscpd. Read `README.md` for how the build works.
 
 | Command              | Use                                                                        |
 | -------------------- | -------------------------------------------------------------------------- |

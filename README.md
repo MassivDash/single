@@ -1,20 +1,54 @@
-# Single HTML starter
+# Single
 
-Build any app into **one self-contained, minified `dist/index.html`**: no external CSS, JS, fonts or images, zero extra requests.
+**Keep the source in many small files. Ship one HTML file.**
 
-**Working on this repo (agents and humans): read [AGENTS.md](AGENTS.md) first.** It sets the mandatory workflow: TDD, separation of concerns, YAGNI, ≥ 80% coverage, no duplication, and a senior-manager-style review before every commit.
+Single is a template, by [spaceout.pl](https://spaceout.pl), for building reports, documents, dashboards and workflows that are shared as **one self-contained HTML file**, while the work behind them stays maintainable, testable and cheap to change with AI agents.
 
-| Concern         | Tool                                                                  |
-| --------------- | --------------------------------------------------------------------- |
-| Types           | TypeScript 7 (`tsc --noEmit`, strictest flags)                        |
-| CSS             | Tailwind CSS v4 (scans only `index.html` + `src/`)                    |
-| Bundle          | Vite 8 → `scripts/bundle.ts` inlines everything into one file         |
-| Critical CSS    | beasties picks rules used by the static shell → `<style>` in `<head>` |
-| Lint and format | Biome                                                                 |
-| Unit tests      | Vitest + happy-dom, coverage ≥ 80% enforced                           |
-| Duplication     | jscpd (`.jscpd.json`), any clone fails the check                      |
-| Build gate      | `scripts/check-dist.ts`: single file, no external refs, size budgets  |
-| Git hooks       | simple-git-hooks: pre-commit = `check`, pre-push = `verify`           |
+## Why Single exists
+
+Across corporate teams, the way reports and ideas get shared is changing. Project managers, directors and other non-technical colleagues are moving away from online tools and toward **single HTML files**: reports, proposals, written deliverables, process workflows. AI coding agents such as Claude Code and Antigravity made this possible: describe what you want, get a polished page you can attach to an email or drop into a chat.
+
+The trouble starts with the second request. Nobody expects these colleagues to know software engineering practice, so every iteration and fix is made directly in that one big file:
+
+- **It wastes tokens.** For every change, the agent has to read, and often rewrite, a file of thousands of lines. The cost of a fix grows with the size of the report, not the size of the fix.
+- **Updates get harder over time.** Styles, data, text and logic are tangled together, so a small change in one place breaks something unrelated in another. Nothing checks that it still works.
+- **It doesn't scale.** No tests, no history of what changed and why, no reuse between reports. Every new deliverable starts from scratch, and every revision is a gamble.
+
+Single is the answer to that.
+
+## How Single solves it
+
+- **Small files in, one file out.** The source is split into small, focused files: content, components, logic, styles. An agent edits only the part a change touches, so a fix costs what the fix is worth. One command (`npm run build`) still produces exactly the deliverable people expect: `dist/index.html`, one file that opens offline and makes no network requests.
+- **Engineering discipline built in.** [AGENTS.md](AGENTS.md) gives every AI agent working here a professional workflow: test-driven development, separation of concerns, YAGNI, at least 80% test coverage, no copy-paste, and a strict code review before every commit. Git hooks enforce the checkable parts, so the agent cannot skip them.
+- **Every iteration is safe to make.** Each change is a reviewed, tested commit. You can see what changed, and you can undo it.
+- **Fast by default.** Critical CSS, minification and a size budget (14 kB gzipped) keep the delivered file light enough to open instantly.
+
+## For the person asking for the deliverable
+
+You don't need to know any of the tooling below.
+
+1. Open this folder in your AI coding tool (Claude Code, Antigravity, …).
+2. Describe what you want, in plain words: the report, the audience, the data, the look.
+3. The agent follows [AGENTS.md](AGENTS.md): it builds the page from small parts, tests it and reviews its own work.
+4. The agent builds the result (`npm run build`). Share the file it produces: `dist/index.html`.
+
+For the next revision, just ask for the change. The agent works on the relevant small file, not the whole report.
+
+## Under the hood
+
+Working on this repo, as an agent or a human? Read [AGENTS.md](AGENTS.md) first: its workflow is mandatory.
+
+| Concern         | Tool                                                                   |
+| --------------- | ---------------------------------------------------------------------- |
+| Types           | TypeScript 7 (`tsc --noEmit`, strictest flags)                         |
+| CSS             | Tailwind CSS v4 (scans only `index.html` + `src/`)                     |
+| Bundle          | Vite 8 → `scripts/lib/single-file.ts` inlines everything into one file |
+| Critical CSS    | beasties picks rules used by the static shell → `<style>` in `<head>`  |
+| Lint and format | Biome                                                                  |
+| Unit tests      | Vitest + happy-dom, coverage ≥ 80% enforced                            |
+| Duplication     | jscpd (`.jscpd.json`), any clone fails the check                       |
+| Build gate      | `scripts/check-dist.ts`: single file, no external refs, size budgets   |
+| Git hooks       | simple-git-hooks: pre-commit = `check`, pre-push = `verify`            |
 
 ## Use
 
@@ -29,16 +63,16 @@ The output is `dist/index.html`. Open it from disk, email it, put it on any stat
 
 ## Scripts
 
-| Script                             | Does                                                                     |
-| ---------------------------------- | ------------------------------------------------------------------------ |
-| `dev`                              | Vite dev server                                                          |
-| `build`                            | `vite build` to `.build/`, then `scripts/bundle.ts` to `dist/index.html` |
-| `typecheck` / `lint` / `format`    | tsc, Biome check, Biome fix                                              |
-| `test` / `test:watch` / `coverage` | Vitest (`test` and `coverage` enforce the 80% thresholds)                |
-| `dupes`                            | jscpd duplicate-code check                                               |
-| `check`                            | typecheck + lint + dupes + test with coverage (**pre-commit**)           |
-| `check:dist`                       | dist gate with size report                                               |
-| `verify`                           | check + build + dist gate (**pre-push**)                                 |
+| Script                             | Does                                                                         |
+| ---------------------------------- | ---------------------------------------------------------------------------- |
+| `dev`                              | Vite dev server                                                              |
+| `build`                            | `vite build` to `.build/`, then `scripts/bundle.ts` writes `dist/index.html` |
+| `typecheck` / `lint` / `format`    | tsc, Biome check, Biome fix                                                  |
+| `test` / `test:watch` / `coverage` | Vitest (`test` and `coverage` enforce the 80% thresholds)                    |
+| `dupes`                            | jscpd duplicate-code check                                                   |
+| `check`                            | typecheck + lint + dupes + test with coverage (**pre-commit**)               |
+| `check:dist`                       | dist gate with size report                                                   |
+| `verify`                           | check + build + dist gate (**pre-push**)                                     |
 
 Skip hooks in an emergency with `SKIP_SIMPLE_GIT_HOOKS=1 git commit ...`.
 
@@ -57,7 +91,7 @@ Skip hooks in an emergency with `SKIP_SIMPLE_GIT_HOOKS=1 git commit ...`.
 
 - **Put above-the-fold markup in `index.html`**, not in JS. Critical CSS is computed from that static HTML; JS-rendered markup is styled by the full sheet, which is always parsed before the module script runs, so there is no flash of unstyled content.
 - The end-of-body sheet is the **full** sheet on purpose. Splitting one `@layer` across two sheets changes rule order inside it (`p-4` could beat `md:p-8`). The duplicate costs about 150 B gzipped.
-- beasties' own "remaining CSS" output drops rules nested in `@layer`/`@media` (all of Tailwind v4), so `scripts/critical.ts` does the split itself and is unit-tested.
+- beasties' own "remaining CSS" output drops rules nested in `@layer`/`@media` (all of Tailwind v4), so `scripts/lib/critical.ts` does the split itself and is unit-tested.
 - `CRITICAL=0 npm run build` turns the split off and puts all CSS in `<head>`.
 
 ## Budgets

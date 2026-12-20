@@ -1,9 +1,11 @@
 {
-  "name": "single-html-starter",
+  "name": "single",
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Starter that ships an app as ONE self-contained, minified HTML file.",
+  "description": "Keep the source in many small files, ship one HTML file. A template for AI-agent-built reports and deliverables.",
+  "author": "spaceout.pl",
+  "homepage": "https://spaceout.pl",
   "engines": {
     "node": ">=22.18"
   },
