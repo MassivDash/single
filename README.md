@@ -92,6 +92,7 @@ The output is `dist/index.html`. Open it from disk, email it, put it on any stat
 | Script                             | Does                                                                         |
 | ---------------------------------- | ---------------------------------------------------------------------------- |
 | `dev`                              | Vite dev server                                                              |
+| `data`                             | Import Excel/CSV/JSON from `data/source/` into `src/data/` (see Data)        |
 | `build`                            | `vite build` to `.build/`, then `scripts/bundle.ts` writes `dist/index.html` |
 | `typecheck` / `lint` / `format`    | svelte-check, Biome check, Biome fix                                         |
 | `test` / `test:watch` / `coverage` | Vitest (`test` and `coverage` enforce the 80% thresholds)                    |
@@ -124,6 +125,10 @@ Skip hooks in an emergency with `SKIP_SIMPLE_GIT_HOOKS=1 git commit ...`.
 ## Images
 
 Attach images and they end up inside the one file. Put them in `src/assets/`, then reference them from `index.html` (`<img src="./src/assets/chart.webp" alt="…">`) or import them in code (`import chart from './assets/chart.webp'`). The build turns every one into a base64 `data:` URI. Compress first (WebP for photos, SVG for logos), always add `alt` text, and don't use images as CSS backgrounds: they'd be embedded twice. The full rules are in [AGENTS.md](AGENTS.md#images).
+
+## Data
+
+Excel (`.xlsx`), CSV and JSON files go in `data/source/` and are **never shipped as they are**. `scripts/datasets.ts` names the columns the report needs, each with a strict converter (`text`, `number`, `percent`, `date`, `oneOf`, `optional`). `npm run data` then reads only those columns, checks every cell (Excel date numbers, decimal commas, percentages, empty cells, totals rows), and writes small `src/data/*.generated.json` files. It also lists every column it left out. Everything in the HTML can be read with "view source", so hidden columns and personal data must never get that far. Source files are git-ignored by default. The full workflow is in [AGENTS.md](AGENTS.md#data).
 
 ## Budgets
 
