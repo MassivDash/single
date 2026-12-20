@@ -4,3 +4,7 @@ dist
 coverage
 *.log
 .DS_Store
+
+# Raw data files can hold more than the report shows (other columns, personal data).
+# Commit them only with the requester's OK: see AGENTS.md → Data.
+data/source/
