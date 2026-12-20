@@ -12,6 +12,7 @@
   },
   "scripts": {
     "dev": "vite",
+    "data": "node scripts/data.ts",
     "build": "vite build && node scripts/bundle.ts",
     "preview": "vite preview --outDir dist",
     "typecheck": "tsc --noEmit",
@@ -53,6 +54,7 @@
     "html-minifier-terser": "^7.2.0",
     "jscpd": "^5.4.4",
     "postcss": "^8.5.35",
+    "read-excel-file": "^9.3.30",
     "simple-git-hooks": "^2.14.0",
     "tailwindcss": "^4.3.5",
     "typescript": "^7.1.2",
