@@ -62,7 +62,7 @@ See [skills/README.md](skills/README.md) for details. To start a project by hand
 
 ## Under the hood
 
-Working on this repo, as an agent or a human? Read [AGENTS.md](AGENTS.md) first: its workflow is mandatory.
+Working on this repo, as an agent or a human? Read [AGENTS.md](AGENTS.md) first: its workflow is mandatory. To contribute to Single itself, see its [CONTRIBUTING.md](https://github.com/MassivDash/single/blob/main/CONTRIBUTING.md).
 
 | Concern         | Tool                                                                   |
 | --------------- | ---------------------------------------------------------------------- |
