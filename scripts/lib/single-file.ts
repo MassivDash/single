@@ -45,8 +45,19 @@ class InMemoryBeasties extends Beasties {
     this.#read = read;
   }
   override readFile(filename: string): string {
-    return this.#read(filename.slice(ROOT.length));
+    return this.#read(hrefFromBeastiesPath(filename));
   }
+}
+
+/**
+ * Beasties resolves hrefs with Node's `path`, so on Windows `/assets/app.css` arrives as
+ * `D:\__single_file__\assets\app.css`. Map both forms back to the href our reader knows.
+ */
+export function hrefFromBeastiesPath(filename: string): string {
+  const posix = filename.replaceAll('\\', '/');
+  const start = posix.indexOf(`${ROOT}/`);
+  if (start === -1) throw new Error(`${filename} is outside the virtual root ${ROOT}`);
+  return posix.slice(start + ROOT.length);
 }
 
 async function splitCriticalCss(html: string, read: ReadAsset): Promise<string> {

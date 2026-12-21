@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { toSingleFile } from './single-file.ts';
+import { hrefFromBeastiesPath, toSingleFile } from './single-file.ts';
 
 const files: Record<string, string> = {
   '/assets/app.css': '@layer u{.shell{color:red}.late{color:blue}}',
@@ -62,5 +62,19 @@ describe('toSingleFile', () => {
     expect(out).toContain(
       '<style>:root{--live:2}@layer base{p{margin:var(--live)}button{font:inherit}}</style>',
     );
+  });
+});
+
+describe('hrefFromBeastiesPath', () => {
+  it('maps the path beasties resolves on macOS and Linux back to the href', () => {
+    expect(hrefFromBeastiesPath('/__single_file__/assets/app.css')).toBe('/assets/app.css');
+  });
+
+  it('maps the drive-letter, backslash path beasties resolves on Windows back to the href', () => {
+    expect(hrefFromBeastiesPath('D:\\__single_file__\\assets\\app.css')).toBe('/assets/app.css');
+  });
+
+  it('refuses a path outside the virtual root', () => {
+    expect(() => hrefFromBeastiesPath('/etc/passwd')).toThrow('outside the virtual root');
   });
 });
