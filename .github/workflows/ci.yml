@@ -14,8 +14,13 @@ concurrency:
 
 jobs:
   verify:
-    name: Verify (types, lint, duplication, tests, build, single-file gate)
-    runs-on: ubuntu-latest
+    # Windows too: most people who ask for a report work on Windows, and path handling differs there.
+    name: Verify on ${{ matrix.os }} (types, lint, duplication, tests, build, single-file gate)
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
