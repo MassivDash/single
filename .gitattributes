@@ -1,0 +1,2 @@
+# Keep LF on every OS: Biome checks line endings, and Windows git would otherwise check files out as CRLF.
+* text=auto eol=lf
