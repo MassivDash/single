@@ -1,0 +1,97 @@
+name: CI
+
+on:
+  push:
+    branches: [main, react, svelte, vue]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Verify (types, lint, duplication, tests, build, single-file gate)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run verify
+
+  # The agent skill's scripts give agents Node 24 on machines without it. Run them for real on each OS,
+  # with Node hidden from PATH, exactly as the skill tells agents to.
+  node-setup-unix:
+    name: get-node.sh + install.sh on ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install Node 24 with no Node on PATH
+        run: |
+          home="$RUNNER_TEMP/home"; mkdir -p "$home"
+          if env -i PATH=/usr/bin:/bin sh -c 'command -v node'; then echo "Node found in /usr/bin:/bin" >&2; exit 1; fi
+          out="$(env -i HOME="$home" PATH=/usr/bin:/bin sh skills/single/scripts/get-node.sh)"
+          echo "$out"
+          bin="$(echo "$out" | tail -n 1 | sed 's/^NODE_BIN=//')"
+          test "$bin" = "$home/.single/node/bin"
+          export PATH="$bin:$PATH"
+          node -p 'process.versions.node.split(".")[0] >= 24 || process.exit(1)'
+          npm -v
+          env -i HOME="$home" PATH=/usr/bin:/bin sh skills/single/scripts/get-node.sh | grep -q 'already installed'
+      - name: Install the skill for all agents
+        run: |
+          home="$RUNNER_TEMP/skill-home"; mkdir -p "$home"
+          HOME="$home" ./skills/install.sh
+          for dir in .claude/skills .gemini/config/skills .agents/skills; do
+            for file in SKILL.md scripts/get-node.sh scripts/get-node.ps1; do test -f "$home/$dir/single/$file"; done
+          done
+
+  node-setup-windows:
+    name: get-node.ps1 + install.ps1 on Windows (PowerShell 5.1)
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: powershell
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install Node 24 with no Node on PATH
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $env:USERPROFILE = Join-Path $env:RUNNER_TEMP 'home'
+          New-Item -ItemType Directory -Force -Path $env:USERPROFILE | Out-Null
+          $env:Path = ($env:Path -split ';' | Where-Object { $_ -and -not (Test-Path (Join-Path $_ 'node.exe')) }) -join ';'
+          if (Get-Command node -ErrorAction SilentlyContinue) { throw 'node is still on PATH' }
+          $out = powershell -NoProfile -ExecutionPolicy Bypass -File skills\single\scripts\get-node.ps1
+          if ($LASTEXITCODE -ne 0) { throw "get-node.ps1 failed: $out" }
+          $out
+          $bin = ($out | Select-Object -Last 1) -replace '^NODE_BIN=', ''
+          if ($bin -ne (Join-Path $env:USERPROFILE '.single\node')) { throw "unexpected NODE_BIN: $bin" }
+          $version = & (Join-Path $bin 'node.exe') -v
+          if ($version -notmatch '^v2[4-9]\.') { throw "unexpected node $version" }
+          $env:Path = "$bin;$env:Path"
+          npm -v
+          $again = powershell -NoProfile -ExecutionPolicy Bypass -File skills\single\scripts\get-node.ps1
+          if (-not ($again -match 'already installed|new enough')) { throw "second run did not reuse Node: $again" }
+      - name: Install the skill for all agents
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $env:USERPROFILE = Join-Path $env:RUNNER_TEMP 'skill-home'
+          New-Item -ItemType Directory -Force -Path $env:USERPROFILE | Out-Null
+          powershell -NoProfile -ExecutionPolicy Bypass -File skills\install.ps1
+          if ($LASTEXITCODE -ne 0) { throw 'install.ps1 failed' }
+          foreach ($dir in '.claude\skills', '.gemini\config\skills', '.agents\skills') {
+            foreach ($file in 'SKILL.md', 'scripts\get-node.sh', 'scripts\get-node.ps1') {
+              $path = Join-Path $env:USERPROFILE "$dir\single\$file"
+              if (-not (Test-Path $path)) { throw "missing $path" }
+            }
+          }
