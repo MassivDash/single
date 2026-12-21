@@ -21,8 +21,10 @@ function Fail([string]$Message) {
   exit 1
 }
 
+# Parses `node -v` (v24.1.0) instead of running JavaScript: PowerShell 5.1 strips the inner quotes from
+# arguments passed to native programs, so `-p 'split(".")'` reached Node as `split(.)` and always failed.
 function MajorOf([string]$NodeExe) {
-  try { [int](& $NodeExe -p 'process.versions.node.split(".")[0]') } catch { 0 }
+  try { [int]((& $NodeExe -v) -replace '^v(\d+)\..*$', '$1') } catch { 0 }
 }
 
 # PowerShell 5.1 may default to TLS 1.0, which nodejs.org refuses.
